@@ -37,9 +37,11 @@ GitHub 仓库：[https://github.com/liuyangchun312/boke](https://github.com/liuy
 - 已发布文章展示、关键词搜索、分类和标签筛选
 - 文章归档与可分享的文章固定链接
 - Markdown 正文渲染、目录、阅读进度、浏览量与上下篇
+- 文章末尾的相关手记推荐，按分类与共同标签排序
 - 无需注册的点赞、取消点赞和读者留言
 - 留言审核、隐藏、删除及作者回复，只有审核通过的留言公开展示
 - 管理员认证、草稿保存、发布、下架、编辑和删除
+- 后台 Markdown 预览、字数与预计阅读时长、`Ctrl/⌘ + S` 保存快捷键
 - 真实摄影封面、影像出处、响应式阅读、搜索弹窗与减少动态效果支持
 - 开发与生产配置隔离，生产配置完整性校验
 - Cloudflare D1 / Java Flyway 数据库迁移与数据持久化
@@ -123,7 +125,9 @@ npm ci
 npm test
 ```
 
-构建目录、依赖、运行日志、本地数据库、环境变量文件及浏览器测试产物均已加入 `.gitignore`。
+构建目录、依赖目录、运行日志、本地数据库、环境变量文件及浏览器测试产物均已加入 `.gitignore`。`frontend/node_modules/`、`frontend/dist/` 和 `backend/target/` 这类生成内容不再进入版本库，重新安装或构建即可恢复。
+
+持续集成配置位于 [`.github/workflows/ci.yml`](.github/workflows/ci.yml)：推送或提交 Pull Request 时会分别运行 Java 后端测试、前端单元测试与生产构建、Cloudflare API 测试。
 
 ## 生产配置
 

@@ -39,16 +39,22 @@ public class JdbcUserRepository implements UserRepository {
     }
 
     @Override
-    public UserAccount update(UserAccount user) {
+    public UserAccount updateProfile(UserAccount user) {
         int changed = jdbc.update("""
                         UPDATE users
-                        SET password_hash = ?, display_name = ?, role = ?, enabled = ?
+                        SET display_name = ?, role = ?, enabled = ?
                         WHERE username = ?
                         """,
-                user.getPasswordHash(), user.getDisplayName(), user.getRole(),
+                user.getDisplayName(), user.getRole(),
                 user.isEnabled(), user.getUsername());
         if (changed == 0) throw new org.springframework.dao.EmptyResultDataAccessException(1);
-        return user;
+        return findByUsername(user.getUsername()).orElseThrow();
+    }
+
+    @Override
+    public boolean updatePassword(String username, String expectedHash, String newHash) {
+        return jdbc.update("UPDATE users SET password_hash = ? WHERE username = ? AND password_hash = ? AND enabled = TRUE",
+                newHash, username, expectedHash) == 1;
     }
 
     @Override

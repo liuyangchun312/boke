@@ -89,6 +89,23 @@ class PersistenceRestartTests {
     }
 
     @Test
+    void changedAdministratorPasswordSurvivesRestartAndProductionBootstrap() {
+        String url = "jdbc:h2:file:" + tempDir.resolve("password-restart").toAbsolutePath()
+                + ";MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_ON_EXIT=FALSE";
+        try (ConfigurableApplicationContext first = context(url)) {
+            UserService users = first.getBean(UserService.class);
+            users.configureBootstrap("restart-owner", "initial-password-123", "Owner", "ADMIN");
+            users.changePassword("restart-owner", "initial-password-123", "changed-password-456", "changed-password-456");
+        }
+        try (ConfigurableApplicationContext second = context(url)) {
+            UserService users = second.getBean(UserService.class);
+            users.configureBootstrap("restart-owner", "initial-password-123", "Owner", "ADMIN");
+            assertThat(users.matches(users.find("restart-owner").orElseThrow(), "changed-password-456")).isTrue();
+            assertThat(users.matches(users.find("restart-owner").orElseThrow(), "initial-password-123")).isFalse();
+        }
+    }
+
+    @Test
     void databaseConstraintRejectsDuplicateSlugs() {
         String url = "jdbc:h2:mem:duplicate-slug;MODE=MySQL;DB_CLOSE_DELAY=-1";
         try (ConfigurableApplicationContext context = context(url)) {

@@ -23,8 +23,8 @@
 .row-title > div:last-child { min-width: 0; }
 .row-title small.row-interactions { display: flex; align-items: center; gap: 15px; margin-top: 8px; font-size: 11px; }
 .row-interactions span { display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; }
-.article-table-head, .article-row { grid-template-columns: minmax(190px, 1fr) 92px 76px 92px 132px; gap: 12px; }
-.row-actions .icon-button { width: 30px; height: 32px; flex: 0 0 30px; }
+.article-table-head, .article-row { grid-template-columns: minmax(190px, 1fr) 92px 76px 92px 154px; gap: 12px; }
+.row-actions .icon-button { width: 36px; height: 36px; flex: 0 0 36px; }
 .comment-manager-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 20px; }
 .comment-manager-filters .admin-search { flex: 1 1 220px; }
 .comment-manager-filters select { max-width: 220px; min-width: 110px; height: 36px; padding: 0 26px 0 10px; border: 1px solid var(--paper-line); border-radius: 3px; background: transparent; color: var(--ink); font-size: 12px; }
@@ -47,7 +47,7 @@
 .admin-reply-form .compact { min-height: 34px; height: auto; padding: 8px 12px; font-size: 12px; }
 
 @media (max-width: 1200px) {
-  .article-table-head, .article-row { grid-template-columns: minmax(160px, 1fr) 74px 70px 132px; }
+  .article-table-head, .article-row { grid-template-columns: minmax(160px, 1fr) 74px 70px 154px; }
   .article-table-head > span:nth-child(4), .article-row .row-date { display: none; }
   .panel-heading { flex-wrap: wrap; gap: 16px; }
   .panel-actions { flex-wrap: wrap; }

@@ -1,5 +1,6 @@
 package com.example.blog.post.repository;
 
+import com.example.blog.common.PageResponse;
 import com.example.blog.post.model.Post;
 import com.example.blog.post.model.PostStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -13,7 +14,11 @@ import java.sql.PreparedStatement;
 import java.sql.Statement;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Repository
@@ -53,8 +58,71 @@ public class JdbcPostRepository implements PostRepository {
     @Override
     public List<Post> findAll() {
         List<Post> posts = jdbc.query(SELECT_POST, postMapper);
-        posts.forEach(this::loadTags);
+        loadTags(posts);
         return posts;
+    }
+
+    @Override
+    public PageResponse<Post> search(String keyword, String category, String tag, boolean publishedOnly,
+                                     int page, int size) {
+        int safePage = Math.max(1, page);
+        int safeSize = Math.min(Math.max(1, size), 100);
+        List<String> conditions = new ArrayList<>();
+        List<Object> args = new ArrayList<>();
+        if (publishedOnly) conditions.add("status = 'PUBLISHED'");
+        if (keyword != null && !keyword.isBlank()) {
+            conditions.add("(LOCATE(?, LOWER(title)) > 0 OR LOCATE(?, LOWER(excerpt)) > 0"
+                    + " OR LOCATE(?, LOWER(content)) > 0)");
+            args.add(keyword);
+            args.add(keyword);
+            args.add(keyword);
+        }
+        if (category != null && !category.isBlank()) {
+            conditions.add("LOWER(TRIM(category)) = ?");
+            args.add(category);
+        }
+        if (tag != null && !tag.isBlank()) {
+            conditions.add("EXISTS (SELECT 1 FROM post_tags pt WHERE pt.post_id = posts.id"
+                    + " AND LOWER(TRIM(pt.tag)) = ?)");
+            args.add(tag);
+        }
+        String where = conditions.isEmpty() ? "" : " WHERE " + String.join(" AND ", conditions);
+
+        Long total = jdbc.queryForObject("SELECT COUNT(*) FROM posts" + where, Long.class, args.toArray());
+        long safeTotal = total == null ? 0 : total;
+        long offset = ((long) safePage - 1L) * safeSize;
+        List<Post> items;
+        if (offset >= safeTotal) {
+            items = List.of();
+        } else {
+            List<Object> pageArgs = new ArrayList<>(args);
+            pageArgs.add(safeSize);
+            pageArgs.add(offset);
+            items = jdbc.query(SELECT_POST + where + " ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?",
+                    postMapper, pageArgs.toArray());
+            loadTags(items);
+        }
+        int totalPages = safeTotal == 0 ? 0 : (int) Math.ceil(safeTotal / (double) safeSize);
+        return new PageResponse<>(items, safePage, safeSize, safeTotal, totalPages);
+    }
+
+    @Override
+    public List<String> findCategories() {
+        return jdbc.queryForList("""
+                        SELECT TRIM(category) AS category FROM posts
+                        WHERE status = 'PUBLISHED' AND category IS NOT NULL AND TRIM(category) <> ''
+                        """, String.class)
+                .stream().distinct().sorted(String.CASE_INSENSITIVE_ORDER).toList();
+    }
+
+    @Override
+    public List<String> findTags() {
+        return jdbc.queryForList("""
+                        SELECT DISTINCT TRIM(pt.tag) AS tag FROM post_tags pt
+                        JOIN posts p ON p.id = pt.post_id
+                        WHERE p.status = 'PUBLISHED' AND TRIM(pt.tag) <> ''
+                        """, String.class)
+                .stream().sorted(String.CASE_INSENSITIVE_ORDER).toList();
     }
 
     @Override
@@ -120,11 +188,11 @@ public class JdbcPostRepository implements PostRepository {
 
     private void update(Post post) {
         int changed = jdbc.update("""
-                UPDATE posts
-                SET title = ?, slug = ?, excerpt = ?, content = ?, category = ?, cover_image = ?,
-                    status = ?, updated_at = ?, published_at = ?
-                WHERE id = ?
-                """,
+                        UPDATE posts
+                        SET title = ?, slug = ?, excerpt = ?, content = ?, category = ?, cover_image = ?,
+                            status = ?, updated_at = ?, published_at = ?
+                        WHERE id = ?
+                        """,
                 post.getTitle(), post.getSlug(), post.getExcerpt(), post.getContent(), post.getCategory(),
                 post.getCoverImage(), post.getStatus().name(), timestamp(post.getUpdatedAt()),
                 timestamp(post.getPublishedAt()), post.getId());
@@ -157,6 +225,22 @@ public class JdbcPostRepository implements PostRepository {
     private void loadTags(Post post) {
         post.setTags(jdbc.query("SELECT tag FROM post_tags WHERE post_id = ? ORDER BY position",
                 (rs, rowNum) -> rs.getString(1), post.getId()));
+    }
+
+    private void loadTags(List<Post> posts) {
+        if (posts.isEmpty()) return;
+        String placeholders = String.join(",", Collections.nCopies(posts.size(), "?"));
+        Map<Long, List<String>> byPost = new HashMap<>();
+        Object[] ids = posts.stream().map(Post::getId).toArray();
+        jdbc.query("SELECT post_id, tag FROM post_tags WHERE post_id IN (" + placeholders + ")"
+                        + " ORDER BY post_id, position",
+                rs -> {
+                    byPost.computeIfAbsent(rs.getLong("post_id"), key -> new ArrayList<>())
+                            .add(rs.getString("tag"));
+                }, ids);
+        for (Post post : posts) {
+            post.setTags(byPost.getOrDefault(post.getId(), new ArrayList<>()));
+        }
     }
 
     private static Timestamp timestamp(Instant value) {

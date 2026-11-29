@@ -2,21 +2,31 @@ package com.example.blog.post.dto;
 
 import com.example.blog.post.model.PostStatus;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class PostRequest {
     @NotBlank
+    @Size(max = 255)
     private String title;
+    @Size(max = 255)
     private String slug;
+    @Size(max = 1000)
     private String excerpt;
     @NotBlank
+    @Size(max = 20000)
     private String content;
     @NotBlank
+    @Size(max = 100)
     private String category;
-    private List<String> tags = new ArrayList<>();
+    @Size(max = 30)
+    private List<@Size(max = 100) String> tags = new ArrayList<>();
+    @Size(max = 1000)
     private String coverImage;
+    @NotNull
     private PostStatus status = PostStatus.DRAFT;
 
     public String getTitle() { return title; }

@@ -7,6 +7,16 @@ export async function passwordHash(password, salt, iterations = ITERATIONS) {
   const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: encoder.encode(salt), iterations }, key, 256)
   return Array.from(new Uint8Array(bits), byte => byte.toString(16).padStart(2, '0')).join('')
 }
+export async function currentCredentials(env) {
+  const stored = await env.DB.prepare('SELECT password_hash, bootstrap_hash FROM admin_credentials WHERE username=?')
+    .bind(env.BLOG_ADMIN_USERNAME).first()
+  return stored?.bootstrap_hash === env.BLOG_ADMIN_PASSWORD_HASH
+    ? { ...env, BLOG_ADMIN_PASSWORD_HASH: stored.password_hash } : env
+}
+export async function createPasswordHash(password) {
+  const salt = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('')
+  return `${ITERATIONS}:${salt}:${await passwordHash(password, salt)}`
+}
 export function validConfig(env) {
   const parts = (env.BLOG_ADMIN_PASSWORD_HASH || '').split(':')
   return encoder.encode(env.BLOG_JWT_SECRET || '').length >= 32 &&

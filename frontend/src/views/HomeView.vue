@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { ArrowDown, ArrowRight, ArrowUpRight, MapPin, Search, X } from 'lucide-vue-next'
 import { RouterLink, useRoute } from 'vue-router'
 import PostCard from '../components/PostCard.vue'
@@ -20,8 +20,15 @@ const hasFilters = computed(() =>
   Boolean(filters.value.category || filters.value.tag || filters.value.q)
 )
 const filteredPosts = computed(() => filterPosts(posts.value, filters.value))
-const leadPost = computed(() => filteredPosts.value[0])
-const secondaryPosts = computed(() => filteredPosts.value.slice(1))
+const INITIAL_VISIBLE = 7
+const PAGE_SIZE = 6
+const visibleCount = ref(INITIAL_VISIBLE)
+const visiblePosts = computed(() => filteredPosts.value.slice(0, visibleCount.value))
+const leadPost = computed(() => visiblePosts.value[0])
+const secondaryPosts = computed(() => visiblePosts.value.slice(1))
+const remainingPosts = computed(() => Math.max(0, filteredPosts.value.length - visiblePosts.value.length))
+watch(filters, () => { visibleCount.value = INITIAL_VISIBLE })
+const showMore = () => { visibleCount.value += PAGE_SIZE }
 const sectionTitle = computed(() =>
   filters.value.q
     ? `关于“${filters.value.q}”`
@@ -135,8 +142,15 @@ const topics = [
             :key="post.id"
             :post="post"
             :index="index + 1"
-          /></div
-      ></template>
+          /></div>
+        <div v-if="remainingPosts" class="story-more">
+          <button type="button" class="story-more-button" @click="showMore">
+            <span>继续阅读更多手记</span>
+            <small>还有 {{ remainingPosts }} 篇</small>
+            <ArrowDown :size="16" />
+          </button>
+        </div>
+      </template>
       <div v-else class="empty-state">
         <Search :size="24" />
         <p>{{ posts.length ? '没有找到匹配的手记。' : '第一篇手记还在路上。' }}</p>
@@ -199,9 +213,10 @@ const topics = [
       <div class="letter-label">
         <span class="eyebrow">03 / A NOTE FROM HOME</span
         ><span class="letter-seal" aria-hidden="true">刘</span>
+        <small class="letter-meta">写于江西 · 泰和<br />二〇二六年</small>
       </div>
       <div class="letter-copy">
-        <h2>家乡不只是远方。<br />也是眼前，<em>值得认真过的一天。</em></h2>
+        <h2>家乡不只是远方。<br />也是眼前，<br class="letter-break" /><em>值得认真过的一天。</em></h2>
         <p>
           我是刘杨春。写快阁的诗，写赣江的风，也写街巷里真实而普通的生活。这本手记，留给泰和，也留给愿意停一停的你。
         </p>

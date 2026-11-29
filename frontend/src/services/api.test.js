@@ -13,6 +13,19 @@ const ok = (data) => new Response(JSON.stringify({ success: true, data }), { sta
 
 beforeEach(() => { storage.clear() })
 
+test('password changes send credentials only to the authenticated password endpoint', async () => {
+  const api = await import('./api.js')
+  setToken('private-admin-token')
+  let sent
+  globalThis.fetch = async (url, options) => { sent = { url, options }; return ok(null) }
+  const payload = { currentPassword: 'current-password', newPassword: ' new-password-123 ', confirmPassword: ' new-password-123 ' }
+  await api.changeAdminPassword(payload)
+  assert.equal(sent.url, '/api/auth/password')
+  assert.equal(sent.options.method, 'POST')
+  assert.equal(sent.options.headers.get('Authorization'), 'Bearer private-admin-token')
+  assert.deepEqual(JSON.parse(sent.options.body), payload)
+})
+
 test('public article requests never send an administrator token', async () => {
   setToken('private-admin-token')
   let sent
@@ -144,6 +157,14 @@ test('moderation, replies and resetting likes authenticate with their API contra
   for (const { options } of calls) assert.equal(options.headers.get('Authorization'), 'Bearer private-admin-token')
   assert.deepEqual(JSON.parse(calls[0].options.body), { status: 'APPROVED' })
   assert.deepEqual(JSON.parse(calls[1].options.body), { content: '谢谢你的留言' })
+})
+
+test('runaway paging is stopped instead of looping forever', async () => {
+  globalThis.fetch = async (url) => {
+    const page = Number(new URL(url, 'http://localhost').searchParams.get('page'))
+    return ok({ items: [{ id: page }], page, totalPages: 1000 })
+  }
+  await assert.rejects(fetchAllPosts(), /数据异常/)
 })
 
 test('likes work where randomUUID is unavailable, including HTTP previews', async () => {

@@ -16,6 +16,7 @@ async function fixture(t, beforeInteractionsMigration) {
   await migrate('0001_blog.sql')
   if (beforeInteractionsMigration) await beforeInteractionsMigration(DB)
   await migrate('0002_interactions.sql')
+  await migrate('0004_admin_credentials.sql')
   const env = { DB, BLOG_ADMIN_USERNAME: 'owner', BLOG_ADMIN_DISPLAY_NAME: 'Owner', BLOG_JWT_SECRET: 'x'.repeat(48),
     BLOG_ADMIN_PASSWORD_HASH: `${ITERATIONS}:${'a'.repeat(32)}:${'b'.repeat(64)}` }
   const token = await issueToken(env)

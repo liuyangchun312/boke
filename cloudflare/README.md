@@ -95,6 +95,14 @@ npm run deploy -- --project-name liuyangchun-blog --branch main
 
 发布后的实际地址以 Wrangler 输出为准。访问 `/admin`，用刚设置的用户名和原始密码登录，创建并发布自己的第一篇文章。
 
+### 后台修改密码与升级
+
+登录 `/admin` 后打开「账号安全」，填写当前密码、新密码与确认密码。新密码至少 12 个字符、最多 72 个 UTF-8 字节；修改后所有设备的旧令牌立即失效，需重新登录。新密码使用随机盐和 PBKDF2 加密后存入 D1，重新发布不会恢复成初始密码。
+
+已有站点升级此功能时，先在本目录执行 `npm run db:remote` 应用 `0004_admin_credentials.sql`，再重新构建并发布前端和 Functions。使用本地 D1 时执行 `npm run db:local`。备份时一并保留 `admin_credentials` 表。
+
+`BLOG_ADMIN_PASSWORD_HASH` 继续作为首次登录和账号恢复的配置。日常改密无需修改 Secrets；忘记密码时，可使用 `npm run admin:hash` 生成一个新的密码哈希，更新现有项目的 `BLOG_ADMIN_PASSWORD_HASH` Secret 并重新部署。配置哈希发生变化后，会以新的配置密码为准，并撤销旧会话。
+
 检查首页、文章直达链接和刷新、搜索分类、退出登录后的草稿不可见性、评论及后台删除评论。静态文件走 Pages，只有 `/api/*` 进入 Functions；Wrangler 自动生成 API 路由配置。SPA 页面依赖 Pages 默认回退，不要向构建目录添加顶层 `404.html`。
 
 不要给不可信的预览部署绑定生产 D1 或生产密钥。当前教程只发布 `main` 生产分支；多人协作时为预览环境单独配置数据库和管理员密钥。

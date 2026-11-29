@@ -1,2 +1,4 @@
+* text=auto eol=lf
+
 # Seed migrations embed Markdown whose line endings must remain stable.
 cloudflare/migrations/*.sql text eol=lf

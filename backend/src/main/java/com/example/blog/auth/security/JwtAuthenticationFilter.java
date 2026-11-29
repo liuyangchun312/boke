@@ -38,7 +38,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 Claims claims = jwtService.parse(token);
                 String username = claims.getSubject();
                 UserAccount user = userService.find(username).orElse(null);
-                if (user != null && user.isEnabled()) {
+                if (user != null && user.isEnabled()
+                        && JwtService.credentialVersion(user).equals(claims.get("credentialVersion", String.class))) {
                     String role = user.getRole();
                     if (role.startsWith("ROLE_")) role = role.substring(5);
                     var authorities = List.of(new SimpleGrantedAuthority("ROLE_" + role));

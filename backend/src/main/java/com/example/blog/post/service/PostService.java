@@ -11,7 +11,6 @@ import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -28,22 +27,8 @@ public class PostService {
 
     public PageResponse<Post> search(int page, int size, String keyword, String category, String tag,
                                      boolean publishedOnly) {
-        String normalizedKeyword = keyword == null ? "" : keyword.trim().toLowerCase(Locale.ROOT);
-        String normalizedCategory = category == null ? "" : category.trim().toLowerCase(Locale.ROOT);
-        String normalizedTag = tag == null ? "" : tag.trim().toLowerCase(Locale.ROOT);
-        List<Post> filtered = repository.findAll().stream()
-                .filter(post -> !publishedOnly || post.getStatus() == PostStatus.PUBLISHED)
-                .filter(post -> normalizedKeyword.isBlank()
-                        || contains(post.getTitle(), normalizedKeyword)
-                        || contains(post.getExcerpt(), normalizedKeyword)
-                        || contains(post.getContent(), normalizedKeyword))
-                .filter(post -> normalizedCategory.isBlank()
-                        || normalizedCategory.equals(lower(post.getCategory())))
-                .filter(post -> normalizedTag.isBlank() || post.getTags().stream()
-                        .anyMatch(item -> normalizedTag.equals(lower(item))))
-                .sorted(this::newestFirst)
-                .toList();
-        return paginate(filtered, page, size);
+        return repository.search(normalizeFilter(keyword), normalizeFilter(category), normalizeFilter(tag),
+                publishedOnly, page, size);
     }
 
     public Post findPublishedByIdOrSlug(String idOrSlug) {
@@ -108,19 +93,11 @@ public class PostService {
     }
 
     public List<String> categories() {
-        return repository.findAll().stream()
-                .filter(post -> post.getStatus() == PostStatus.PUBLISHED)
-                .map(Post::getCategory)
-                .filter(value -> value != null && !value.isBlank()).map(String::trim)
-                .distinct().sorted(String.CASE_INSENSITIVE_ORDER).toList();
+        return repository.findCategories();
     }
 
     public List<String> tags() {
-        return repository.findAll().stream()
-                .filter(post -> post.getStatus() == PostStatus.PUBLISHED)
-                .flatMap(post -> post.getTags().stream())
-                .filter(value -> value != null && !value.isBlank()).map(String::trim)
-                .distinct().sorted(String.CASE_INSENSITIVE_ORDER).toList();
+        return repository.findTags();
     }
 
     private void apply(Post post, PostRequest request, Long currentId) {
@@ -169,38 +146,9 @@ public class PostService {
         }
     }
 
-    private PageResponse<Post> paginate(List<Post> values, int page, int size) {
-        int safePage = Math.max(1, page);
-        int safeSize = Math.min(Math.max(1, size), 100);
-        long requestedOffset = ((long) safePage - 1L) * safeSize;
-        int from = requestedOffset >= values.size() ? values.size() : (int) requestedOffset;
-        int to = Math.min(from + safeSize, values.size());
-        int totalPages = values.isEmpty() ? 0 : (int) Math.ceil(values.size() / (double) safeSize);
-        return new PageResponse<>(values.subList(from, to), safePage, safeSize, values.size(), totalPages);
+    private String normalizeFilter(String value) {
+        return value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
     }
-
-    private int newestFirst(Post left, Post right) {
-        Instant a = left.getCreatedAt();
-        Instant b = right.getCreatedAt();
-        if (a == null && b == null) return compareIdDescending(left, right);
-        if (a == null) return 1;
-        if (b == null) return -1;
-        int timeOrder = b.compareTo(a);
-        return timeOrder != 0 ? timeOrder : compareIdDescending(left, right);
-    }
-
-    private int compareIdDescending(Post left, Post right) {
-        if (left.getId() == null && right.getId() == null) return 0;
-        if (left.getId() == null) return 1;
-        if (right.getId() == null) return -1;
-        return right.getId().compareTo(left.getId());
-    }
-
-    private boolean contains(String value, String needle) {
-        return value != null && value.toLowerCase(Locale.ROOT).contains(needle);
-    }
-
-    private String lower(String value) { return value == null ? "" : value.toLowerCase(Locale.ROOT); }
 
     private List<String> cleanTags(List<String> tags) {
         if (tags == null) return new ArrayList<>();

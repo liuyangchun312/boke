@@ -1,48 +1,45 @@
-# IDE and operating-system files
-.idea/
-.vscode/
-*.iml
-.DS_Store
-Thumbs.db
-
-# Local assistant and browser-test artifacts
+# Private local WorkBuddy data
 .workbuddy-ai/
-.playwright-cli/
-**/.playwright-cli/
-output/
 
-# Java / Maven build output
-target/
-*.class
-*.jar
-*.war
-*.dump
-*.dumpstream
-
-# Node / Vite build output
-node_modules/
-dist/
-coverage/
-*.tsbuildinfo
-
-# Local environment and secrets
+# Local environment variables and secrets
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+*.p12
+*.pfx
 
-# Runtime logs and process files
+# Logs and browser-session artifacts may contain private data
 *.log
 *.out
-*.pid
+.playwright-cli/
+**/.playwright-cli/
 
-# Local databases and generated data
+# Local databases may contain accounts, drafts, comments, and personal content
 backend/data/
 *.mv.db
 *.trace.db
 *.db.lock
 
-# Temporary and backup files
-*.tmp
-*.temp
-*.bak
-*~
+# Dependencies
+node_modules/
+
+# Build output is generated from source; never commit it
+frontend/dist/
+backend/target/
+cloudflare/dist/
+*.class
+
+# Local tooling and editor state
+.wrangler/
+**/.wrangler/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Generated documentation builds and local automation logs
+output/guide-project-build/
+output/password-check-dist/
+output/playwright/
+.github/modernize/

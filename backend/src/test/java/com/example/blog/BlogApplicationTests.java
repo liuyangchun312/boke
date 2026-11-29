@@ -172,6 +172,56 @@ class BlogApplicationTests {
                 .andExpect(jsonPath("$.data.items", hasSize(0)));
     }
 
+    @Test
+    void serverSideSearchFiltersAndPaginatesWithoutLeakingDrafts() throws Exception {
+        String token = login();
+        createPublishedPost(token, "Needle one", "needle-one", "Search category", java.util.List.of("needle-tag"), "PUBLISHED");
+        createPublishedPost(token, "Needle two", "needle-two", "Search category", java.util.List.of("needle-tag"), "PUBLISHED");
+        createPublishedPost(token, "Needle three", "needle-three", "Search category", java.util.List.of("needle-tag"), "PUBLISHED");
+        createPublishedPost(token, "Needle draft", "needle-draft", "Search category", java.util.List.of("needle-tag"), "DRAFT");
+
+        mockMvc.perform(get("/api/posts")
+                        .param("keyword", "needle")
+                        .param("category", "search category")
+                        .param("tag", "needle-tag")
+                        .param("page", "1")
+                        .param("size", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.total").value(3))
+                .andExpect(jsonPath("$.data.totalPages").value(2))
+                .andExpect(jsonPath("$.data.items", hasSize(2)));
+        mockMvc.perform(get("/api/posts")
+                        .param("keyword", "needle")
+                        .param("page", "2")
+                        .param("size", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.items", hasSize(1)));
+        mockMvc.perform(get("/api/admin/posts")
+                        .header("Authorization", "Bearer " + token)
+                        .param("keyword", "needle")
+                        .param("size", "100"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.total").value(4));
+        mockMvc.perform(get("/api/posts").param("category", "search category"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.total").value(3));
+    }
+
+    @Test
+    void oversizedArticleContentIsRejectedBeforeItReachesTheDatabase() throws Exception {
+        String token = login();
+        String body = objectMapper.writeValueAsString(java.util.Map.of(
+                "title", "Too long",
+                "content", "x".repeat(20001),
+                "category", "Testing"));
+        mockMvc.perform(post("/api/admin/posts")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false));
+    }
+
     private String login() throws Exception {
         String response = mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -182,12 +232,18 @@ class BlogApplicationTests {
     }
 
     private long createPublishedPost(String token, String title, String slug) throws Exception {
+        return createPublishedPost(token, title, slug, "Testing", java.util.List.of(), "PUBLISHED");
+    }
+
+    private long createPublishedPost(String token, String title, String slug, String category,
+                                     java.util.List<String> tags, String status) throws Exception {
         String body = objectMapper.writeValueAsString(java.util.Map.of(
                 "title", title,
                 "slug", slug,
                 "content", "content",
-                "category", "Testing",
-                "status", "PUBLISHED"));
+                "category", category,
+                "tags", tags,
+                "status", status));
         String response = mockMvc.perform(post("/api/admin/posts")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)

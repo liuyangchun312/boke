@@ -63,6 +63,24 @@ export const filterPosts = (posts = [], filters = {}) => {
   })
 }
 
+export const pickRelatedPosts = (posts = [], current = null, limit = 3) => {
+  if (!current) return []
+  const currentTags = new Set(current.tags || [])
+  const scored = posts
+    .filter((post) => post.slug !== current.slug)
+    .map((post) => ({
+      post,
+      score: (post.category === current.category ? 2 : 0)
+        + (post.tags || []).filter((tag) => currentTags.has(tag)).length
+    }))
+    .filter(({ score }) => score > 0)
+    .sort((left, right) => right.score - left.score)
+  const related = scored.slice(0, limit).map(({ post }) => post)
+  return related.length
+    ? related
+    : posts.filter((post) => post.slug !== current.slug).slice(0, limit)
+}
+
 export const buildArchiveGroups = (posts = []) => {
   const years = new Map()
   for (const post of sortPosts(posts)) {

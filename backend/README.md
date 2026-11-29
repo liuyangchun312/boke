@@ -47,10 +47,17 @@ mvn spring-boot:run
 Production startup rejects a missing or development JWT secret, TTL outside
 1-1440 minutes, missing/default bootstrap credentials, blank database
 credentials, an in-memory datasource, and `prod,dev`. The administrator is
-stored with a BCrypt hash. On later starts, the bootstrap values update that
-account, which also provides a credential-rotation path. If an earlier dev run
+stored with a BCrypt hash. On later starts, the bootstrap values update the
+display name and role while preserving the stored password. Change the password
+in the administrator's Account Security page (`账号安全`); changing the bootstrap
+password environment variable does not reset an existing account. If an earlier dev run
 left the `admin` account in the same database and production uses a different
 administrator username, startup disables that development account.
+
+`POST /api/auth/password` requires an authenticated administrator and JSON fields
+`currentPassword`, `newPassword`, and `confirmPassword`. New passwords require at
+least 12 characters and at most 72 UTF-8 bytes (BCrypt's limit). All previous JWTs
+are rejected after a successful change, and the new BCrypt hash survives restarts.
 
 Production binds to `127.0.0.1` by default for a same-host reverse proxy. Set
 `BLOG_SERVER_ADDRESS` explicitly when the proxy reaches the backend over a
@@ -101,6 +108,13 @@ retain the Flyway schema-history table with the application tables.
 All responses retain `{ success, message, data, timestamp }`. Omitted post
 status defaults to `DRAFT`; omitted slugs remain stable on edits. Post content
 is stored exactly as submitted so Markdown whitespace is preserved.
+
+`GET /api/posts` and `GET /api/admin/posts` accept `page`, `size` (capped at
+100), `keyword`, `category`, and `tag`. Filtering and pagination run in SQL;
+`keyword` matches title, excerpt, or content case-insensitively. The admin list
+also returns drafts. `GET /api/categories` and `GET /api/tags` are computed with
+SQL `DISTINCT` queries over published posts instead of loading every article
+into memory.
 
 Like requests require an `X-Visitor-Id` header containing 16-128 letters,
 digits, underscores, or hyphens. The frontend persists a random visitor UUID.

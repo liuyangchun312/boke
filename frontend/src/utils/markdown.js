@@ -47,6 +47,15 @@ export const renderMarkdownDocument = (source = '', sanitizer = sanitize) => {
     headings.push({ level: Number(token.tag.slice(1)), text, id })
   }
 
+  const firstParagraph = tokens.find((token) => token.type === 'paragraph_open')
+  if (firstParagraph) {
+    const inline = tokens[tokens.indexOf(firstParagraph) + 1]
+    const openingText = String(inline?.content || '').trim()
+    if (/^[\u3400-\u9fff]/.test(openingText)) {
+      firstParagraph.attrJoin('class', 'first-paragraph')
+    }
+  }
+
   const html = markdown.renderer.render(tokens, markdown.options, environment)
   return { html: sanitizer(html), headings }
 }

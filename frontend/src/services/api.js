@@ -35,8 +35,10 @@ export const getToken = () => {
 }
 
 export const setToken = (token) => {
-  if (token) window.localStorage.setItem(TOKEN_KEY, token)
-  else window.localStorage.removeItem(TOKEN_KEY)
+  try {
+    if (token) window.localStorage.setItem(TOKEN_KEY, token)
+    else window.localStorage.removeItem(TOKEN_KEY)
+  } catch { /* Private browsing may disable storage. */ }
 }
 
 const request = async (path, options = {}) => {
@@ -110,12 +112,16 @@ export const resetPostLikes = (id, options = {}) => request(`/admin/posts/${enco
 export const fetchAdminPosts = (params = {}, options = {}) => request(`/admin/posts?${listQuery(params)}`, { ...options, auth: true })
 export const fetchAdminPost = (id, options = {}) => request(`/admin/posts/${encodeURIComponent(id)}`, { ...options, auth: true })
 export const fetchCurrentUser = (options = {}) => request('/auth/me', { ...options, auth: true })
+export const changeAdminPassword = (passwords, options = {}) => request('/auth/password', {
+  ...options, auth: true, method: 'POST', body: JSON.stringify(passwords)
+})
 
 const fetchAll = async (fetchPage, params, options) => {
   const items = []
   let page = 1
   let totalPages = 1
   do {
+    if (page > 200) throw new ApiError('文章列表数据异常，请稍后重试')
     const result = await fetchPage({ ...params, page, size: 100 }, options)
     if (!Array.isArray(result?.items) || !Number.isInteger(result.totalPages) || result.totalPages < 0) {
       throw new ApiError('文章列表数据异常，请稍后重试')

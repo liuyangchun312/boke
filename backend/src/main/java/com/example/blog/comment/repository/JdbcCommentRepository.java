@@ -58,7 +58,7 @@ public class JdbcCommentRepository implements CommentRepository {
 
     @Override
     public List<Comment> findApprovedByPost(Long postId) {
-        return jdbc.query(SELECT_COMMENT + " WHERE post_id = ? AND status = 'APPROVED' ORDER BY created_at, id",
+        return jdbc.query(SELECT_COMMENT + " WHERE post_id = ? AND status = 'APPROVED' ORDER BY created_at DESC, id DESC",
                 this::mapComment, postId);
     }
 

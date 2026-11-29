@@ -1,7 +1,8 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
-import { ArrowUpRight, Edit3, Eye, FileText, Heart, LayoutDashboard, LogOut, MessageSquare, PenLine, Plus, RefreshCw, Search, Send, Trash2, Undo2 } from 'lucide-vue-next'
+import { ArrowUpRight, Edit3, Eye, FileText, Heart, KeyRound, LayoutDashboard, LogOut, MessageSquare, PenLine, Plus, RefreshCw, Search, Send, Trash2, Undo2 } from 'lucide-vue-next'
+import AccountSecurity from '../components/AccountSecurity.vue'
 import AdminComments from '../components/AdminComments.vue'
 import EditorModal from '../components/EditorModal.vue'
 import RequestState from '../components/RequestState.vue'
@@ -39,6 +40,7 @@ const statusFilter = ref('ALL')
 const categoryFilter = ref('')
 const postSearch = ref('')
 const replyDirty = ref(false)
+const passwordPending = ref(false)
 const editorPost = ref(undefined)
 const editorPending = ref(false)
 const editorError = ref('')
@@ -184,6 +186,7 @@ const login = async () => {
 }
 
 function logout(showMessage = true) {
+  if (showMessage && passwordPending.value) return announce('正在修改密码，请稍候')
   if (showMessage && replyDirty.value && !window.confirm('回复尚未保存，确定退出吗？')) return
   resetRequests()
   setToken(null)
@@ -194,6 +197,7 @@ function logout(showMessage = true) {
   editorPost.value = undefined
   editorDirty.value = false
   replyDirty.value = false
+  passwordPending.value = false
   authPending.value = false
   listLoading.value = false
   editorPending.value = false
@@ -381,6 +385,7 @@ const clearLikes = (post) => {
     () => { post.likeCount = 0 }, '点赞已清空')
 }
 const switchSection = (section) => {
+  if (passwordPending.value) return announce('正在修改密码，请稍候')
   if (section === activeSection.value) return
   if (replyDirty.value && !window.confirm('回复尚未保存，确定切换页面吗？')) return
   replyDirty.value = false
@@ -388,12 +393,13 @@ const switchSection = (section) => {
 }
 
 const onBeforeUnload = (event) => {
-  if (!editorDirty.value && !editorPending.value && !replyDirty.value) return
+  if (!editorDirty.value && !editorPending.value && !replyDirty.value && !passwordPending.value) return
   event.preventDefault()
   event.returnValue = ''
 }
 
 onBeforeRouteLeave(() => {
+  if (passwordPending.value) { announce('正在修改密码，请稍候'); return false }
   if (editorPending.value) return window.confirm('保存请求仍在进行，确定离开编辑工作台吗？')
   if (replyDirty.value) return window.confirm('回复尚未保存，确定离开编辑工作台吗？')
   return !editorDirty.value || window.confirm('尚有未保存的修改，确定离开编辑工作台吗？')
@@ -434,13 +440,14 @@ onBeforeUnmount(() => {
         <nav class="admin-nav" aria-label="编辑工作台导航">
           <button type="button" :class="{ active: activeSection === 'posts' }" @click="switchSection('posts')"><LayoutDashboard :size="17" />文章管理 <span>{{ posts.length }}</span></button>
           <button type="button" :class="{ active: activeSection === 'comments' }" @click="switchSection('comments')"><MessageSquare :size="17" />留言管理 <span>{{ comments.length }}</span></button>
+          <button type="button" :class="{ active: activeSection === 'security' }" @click="switchSection('security')"><KeyRound :size="17" />账号安全</button>
         </nav>
         <div class="sidebar-bottom"><div class="mini-profile"><span class="avatar">刘</span><div><strong>{{ currentUser?.displayName || currentUser?.username }}</strong><small>作者 / Admin</small></div></div><button class="logout-button" type="button" title="退出登录" aria-label="退出登录" @click="logout()"><LogOut :size="17" /></button></div>
       </aside>
       <section class="admin-content">
-        <header class="admin-topbar"><div><p class="eyebrow">LIU YANGCHUN · TAIHE JOURNAL</p><h1>{{ activeSection === 'posts' ? '文章管理' : '留言管理' }}</h1></div><div class="admin-top-actions"><button class="secondary-button mobile-logout" type="button" @click="logout()"><LogOut :size="16" />退出</button><button v-if="activeSection === 'posts'" class="primary-button compact" type="button" @click="startNew"><Plus :size="17" />新建文章</button></div></header>
+        <header class="admin-topbar"><div><p class="eyebrow">LIU YANGCHUN · TAIHE JOURNAL</p><h1>{{ activeSection === 'posts' ? '文章管理' : activeSection === 'comments' ? '留言管理' : '账号安全' }}</h1></div><div class="admin-top-actions"><button class="secondary-button mobile-logout" type="button" @click="logout()"><LogOut :size="16" />退出</button><button v-if="activeSection === 'posts'" class="primary-button compact" type="button" @click="startNew"><Plus :size="17" />新建文章</button></div></header>
 
-        <div class="admin-stats"><div v-for="stat in stats" :key="stat.label" class="admin-stat"><span>{{ stat.label }}</span><strong>{{ String(stat.value).padStart(2, '0') }}<small>{{ stat.suffix }}</small></strong></div></div>
+        <div v-if="activeSection !== 'security'" class="admin-stats"><div v-for="stat in stats" :key="stat.label" class="admin-stat"><span>{{ stat.label }}</span><strong>{{ stat.value.toLocaleString('zh-CN') }}<small>{{ stat.suffix }}</small></strong></div></div>
 
         <section v-if="activeSection === 'posts'" class="admin-list-panel">
           <div class="panel-heading">
@@ -457,7 +464,7 @@ onBeforeUnmount(() => {
             <div class="article-table-head"><span>文章</span><span>分类</span><span>状态</span><span>更新于</span><span></span></div>
             <div class="article-table">
               <div v-for="post in filteredPosts" :key="post.id" class="article-row">
-                <div class="row-title"><div class="row-thumb"><img :src="post.image" :alt="post.title" loading="lazy" /></div><div><strong>{{ post.title }}</strong><small class="row-interactions"><span :title="post.viewCount + ' 次浏览'"><Eye :size="12" />{{ post.viewCount }}</span><span :title="post.likeCount + ' 次点赞'"><Heart :size="12" />{{ post.likeCount }}</span><span :title="(approvedCounts.get(Number(post.id)) || 0) + ' 则公开留言'"><MessageSquare :size="12" />{{ approvedCounts.get(Number(post.id)) || 0 }}</span></small></div></div>
+                <div class="row-title"><div class="row-thumb"><img :src="post.image" :alt="post.title" loading="lazy" /></div><div><strong>{{ post.title }}</strong><small class="row-interactions"><span :title="post.viewCount + ' 次浏览'"><Eye :size="12" />{{ post.viewCount }}</span><span :title="post.likeCount + ' 次点赞'"><Heart :size="12" />{{ post.likeCount }}</span><span :title="(approvedCounts.get(Number(post.id)) || 0) + ' 则公开留言'"><MessageSquare :size="12" />{{ approvedCounts.get(Number(post.id)) || 0 }}</span></small><small class="row-mobile-meta">{{ post.category }} · {{ formatDate(post.updatedAt || post.createdAt) }}</small></div></div>
                 <span class="row-category">{{ post.category }}</span>
                 <span class="status-dot" :class="{ draft: post.status === 'DRAFT' }"><i></i>{{ post.status === 'PUBLISHED' ? '已发布' : '草稿' }}</span>
                 <span class="row-date">{{ formatDate(post.updatedAt || post.createdAt) }}</span>
@@ -472,6 +479,8 @@ onBeforeUnmount(() => {
             <div v-if="!filteredPosts.length" class="admin-empty"><FileText :size="23" /><p>{{ posts.length ? '没有符合筛选条件的文章' : '还没有文章' }}</p><button class="text-link" type="button" @click="startNew">新建第一篇<Plus :size="16" /></button></div>
           </template>
         </section>
+
+        <AccountSecurity v-else-if="activeSection === 'security'" :username="currentUser?.username" @pending="passwordPending = $event" @changed="logout(false); authError = ''; announce('密码已修改，请使用新密码重新登录')" @expired="logout(false); authError = '登录已过期，请重新登录。'" />
 
         <section v-else class="admin-list-panel comment-admin-panel">
           <div class="panel-heading"><div><p class="eyebrow">READER NOTES / COMMENTS</p><h2>读者留言 <span>{{ comments.length }}</span></h2></div></div>
@@ -488,3 +497,9 @@ onBeforeUnmount(() => {
     <transition name="toast"><div v-if="toast" class="toast" role="status">{{ toast }}</div></transition>
   </main>
 </template>
+
+<style scoped>
+@media (max-width: 760px) {
+  .admin-nav { flex-wrap: wrap; overflow-x: visible; }
+}
+</style>

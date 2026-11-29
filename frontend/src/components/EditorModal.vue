@@ -1,7 +1,8 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { Check, Send, Undo2, X } from 'lucide-vue-next'
+import { Check, Eye, PenLine, Send, Undo2, X } from 'lucide-vue-next'
 import { editorPayload, validateDraft } from '../utils/blog'
+import { renderMarkdownDocument } from '../utils/markdown'
 
 const props = defineProps({
   post: { type: Object, default: null },
@@ -26,6 +27,11 @@ const draft = reactive({
 const original = JSON.stringify(draft)
 const isDirty = computed(() => JSON.stringify(draft) !== original)
 const isPublished = computed(() => props.post?.status === 'PUBLISHED')
+const preview = ref(false)
+const previewDocument = computed(() => renderMarkdownDocument(draft.content))
+const charCount = computed(() => draft.content.replace(/\s/g, '').length)
+const readTime = computed(() => Math.max(1, Math.ceil(charCount.value / 500)))
+const statusLabel = computed(() => isDirty.value ? '未保存' : (props.post ? '已同步' : '新草稿'))
 
 watch(isDirty, (value) => emit('dirty', value), { immediate: true })
 
@@ -39,6 +45,7 @@ const submit = (action) => {
   const found = validateDraft(draft)
   errors.value = found
   if (Object.keys(found).length) {
+    preview.value = false
     nextTick(() => panel.value?.querySelector('[aria-invalid="true"]')?.focus())
     return
   }
@@ -52,6 +59,11 @@ const requestUnpublish = () => {
 }
 
 const onKeydown = (event) => {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+    event.preventDefault()
+    if (!props.pending) submit('save')
+    return
+  }
   if (event.key === 'Escape') {
     event.preventDefault()
     requestClose()
@@ -86,7 +98,10 @@ onBeforeUnmount(() => {
     <aside ref="panel" class="editor-drawer" role="dialog" aria-modal="true" aria-labelledby="editor-title">
       <header class="editor-head">
         <div><p class="eyebrow">EDITOR / {{ post ? 'EDIT' : 'NEW' }}</p><h2 id="editor-title">{{ draft.title || '未命名文章' }}</h2></div>
-        <button ref="closeButton" class="icon-button" type="button" title="关闭编辑器" aria-label="关闭编辑器" :disabled="pending" @click="requestClose"><X :size="19" /></button>
+        <div class="editor-head-actions">
+          <span class="editor-status" :class="{ 'is-dirty': isDirty }">{{ statusLabel }}</span>
+          <button ref="closeButton" class="icon-button" type="button" title="关闭编辑器" aria-label="关闭编辑器" :disabled="pending" @click="requestClose"><X :size="19" /></button>
+        </div>
       </header>
       <div class="editor-form">
         <p v-if="serverError" class="editor-error" role="alert">{{ serverError }}</p>
@@ -112,8 +127,19 @@ onBeforeUnmount(() => {
         <label for="article-image">封面图 URL</label>
         <input id="article-image" v-model="draft.coverImage" type="url" placeholder="https://…" />
 
-        <label for="article-body">正文 <small>Markdown</small> <span aria-hidden="true">*</span></label>
-        <textarea id="article-body" v-model="draft.content" class="body-editor" rows="16" placeholder="从这里开始写…" :aria-invalid="Boolean(errors.content)" :aria-describedby="errors.content ? 'content-error' : undefined" @input="delete errors.content"></textarea>
+        <div class="editor-body-head">
+          <label for="article-body">正文 <small>Markdown</small> <span aria-hidden="true">*</span></label>
+          <div class="editor-mode" role="group" aria-label="正文显示方式">
+            <button type="button" :class="{ active: !preview }" :aria-pressed="!preview" @click="preview = false"><PenLine :size="13" />编写</button>
+            <button type="button" :class="{ active: preview }" :aria-pressed="preview" @click="preview = true"><Eye :size="13" />预览</button>
+          </div>
+        </div>
+        <textarea v-if="!preview" id="article-body" v-model="draft.content" class="body-editor" rows="16" placeholder="从这里开始写…" :aria-invalid="Boolean(errors.content)" :aria-describedby="errors.content ? 'content-error' : undefined" @input="delete errors.content"></textarea>
+        <div v-else class="editor-preview markdown-body" v-html="previewDocument.html"></div>
+        <div class="editor-body-meta">
+          <span>{{ charCount }} 字符 · 约 {{ readTime }} 分钟</span>
+          <span v-if="isDirty" class="editor-unsaved">尚未保存</span>
+        </div>
         <small v-if="errors.content" id="content-error" class="field-error">{{ errors.content }}</small>
       </div>
       <footer class="editor-foot">

@@ -1,6 +1,7 @@
 package com.example.blog.auth.controller;
 
 import com.example.blog.auth.dto.LoginRequest;
+import com.example.blog.auth.dto.ChangePasswordRequest;
 import com.example.blog.auth.dto.LoginResponse;
 import com.example.blog.auth.dto.UserView;
 import com.example.blog.auth.model.UserAccount;
@@ -32,7 +33,7 @@ public class AuthController {
         UserAccount user = userService.find(request.username())
                 .filter(candidate -> userService.matches(candidate, request.password()))
                 .orElseThrow(() -> new BadRequestException("Invalid username or password"));
-        String token = jwtService.generateToken(user.getUsername(), user.getRole());
+        String token = jwtService.generateToken(user);
         LoginResponse response = new LoginResponse(token, "Bearer", jwtService.getExpirationSeconds(), toView(user));
         return ApiResponse.success(response);
     }
@@ -42,6 +43,14 @@ public class AuthController {
         UserAccount user = userService.find(authentication.getName())
                 .orElseThrow(() -> new BadRequestException("User no longer exists"));
         return ApiResponse.success(toView(user));
+    }
+
+    @PostMapping("/password")
+    public ApiResponse<Void> changePassword(Authentication authentication,
+                                             @Valid @RequestBody ChangePasswordRequest request) {
+        userService.changePassword(authentication.getName(), request.currentPassword(),
+                request.newPassword(), request.confirmPassword());
+        return ApiResponse.success(null);
     }
 
     private UserView toView(UserAccount user) {

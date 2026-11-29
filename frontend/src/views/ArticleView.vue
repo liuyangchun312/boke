@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ArrowLeft, ArrowRight, Check, Copy, Eye, Share2 } from 'lucide-vue-next'
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Copy, Eye, Share2 } from 'lucide-vue-next'
 import { RouterLink, useRoute } from 'vue-router'
 import CommentSection from '../components/CommentSection.vue'
 import ArticleLike from '../components/ArticleLike.vue'
@@ -8,7 +8,7 @@ import PhotoCredit from '../components/PhotoCredit.vue'
 import RequestState from '../components/RequestState.vue'
 import { usePublicPosts } from '../composables/usePublicPosts'
 import { fetchPost } from '../services/api'
-import { FALLBACK_COVER, formatDate, normalizePost } from '../utils/blog'
+import { FALLBACK_COVER, formatDate, normalizePost, pickRelatedPosts } from '../utils/blog'
 import { renderMarkdownDocument } from '../utils/markdown'
 import { applyArticleMeta, applySiteMeta } from '../utils/seo'
 
@@ -23,11 +23,13 @@ const { posts } = usePublicPosts()
 let requestId = 0
 let controller
 let shareTimer
+let progressFrame = 0
 
 const markdownDocument = computed(() => renderMarkdownDocument(post.value?.content || ''))
 const currentIndex = computed(() => posts.value.findIndex((item) => item.slug === post.value?.slug))
 const newerPost = computed(() => currentIndex.value > 0 ? posts.value[currentIndex.value - 1] : null)
 const olderPost = computed(() => currentIndex.value >= 0 ? posts.value[currentIndex.value + 1] : null)
+const relatedPosts = computed(() => pickRelatedPosts(posts.value, post.value, 3))
 const recoverImage = (event) => {
   if (event.target.getAttribute('src') === FALLBACK_COVER) return
   event.target.removeAttribute('srcset')
@@ -68,11 +70,15 @@ const load = async () => {
 }
 
 const updateReadingProgress = () => {
-  const article = document.querySelector('.article-page')
-  if (!article) return
-  const start = article.offsetTop
-  const distance = article.scrollHeight - window.innerHeight
-  readingProgress.value = distance <= 0 ? 100 : Math.min(100, Math.max(0, ((window.scrollY - start) / distance) * 100))
+  if (progressFrame) return
+  progressFrame = window.requestAnimationFrame(() => {
+    progressFrame = 0
+    const article = document.querySelector('.article-page')
+    if (!article) return
+    const start = article.offsetTop
+    const distance = article.scrollHeight - window.innerHeight
+    readingProgress.value = distance <= 0 ? 100 : Math.min(100, Math.max(0, ((window.scrollY - start) / distance) * 100))
+  })
 }
 
 const announceShare = (message) => {
@@ -107,6 +113,7 @@ onBeforeUnmount(() => {
   requestId += 1
   controller?.abort()
   window.clearTimeout(shareTimer)
+  window.cancelAnimationFrame(progressFrame)
   window.removeEventListener('scroll', updateReadingProgress)
   window.removeEventListener('resize', updateReadingProgress)
 })
@@ -162,6 +169,40 @@ onBeforeUnmount(() => {
           <span v-else></span>
           <RouterLink v-if="olderPost" class="next" :to="{ name: 'article', params: { slug: olderPost.slug } }"><span>继续读<ArrowRight :size="14" /></span><strong>{{ olderPost.title }}</strong></RouterLink>
         </nav>
+      </section>
+
+      <section v-if="relatedPosts.length" class="related-posts container-narrow" aria-labelledby="related-title">
+        <div class="related-head">
+          <div>
+            <p class="eyebrow">KEEP READING / 继续读</p>
+            <h2 id="related-title">相关手记</h2>
+          </div>
+          <RouterLink class="index-link" :to="{ name: 'archives' }">按年月翻阅<ArrowUpRight :size="16" /></RouterLink>
+        </div>
+        <div class="related-grid">
+          <article v-for="item in relatedPosts" :key="item.id" class="related-card">
+            <RouterLink
+              class="related-image"
+              :to="{ name: 'article', params: { slug: item.slug } }"
+              :aria-label="'阅读《' + item.title + '》'"
+            >
+              <img
+                :src="item.image"
+                :srcset="item.imageSrcset || undefined"
+                sizes="(max-width: 760px) 92px, 30vw"
+                :alt="item.imageCredit?.caption || item.title"
+                width="1280"
+                height="960"
+                loading="lazy"
+              />
+            </RouterLink>
+            <div class="related-copy">
+              <span>{{ item.category }} · {{ formatDate(item.date) }}</span>
+              <h3><RouterLink :to="{ name: 'article', params: { slug: item.slug } }">{{ item.title }}</RouterLink></h3>
+              <PhotoCredit v-if="item.imageCredit" :photo="item.imageCredit" compact />
+            </div>
+          </article>
+        </div>
       </section>
 
       <CommentSection :key="post.id" :post-id="post.id" />

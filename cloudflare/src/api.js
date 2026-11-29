@@ -1,4 +1,4 @@
-import { authenticate, issueToken, userView, validConfig, verifyPassword } from './auth.js'
+import { authenticate, createPasswordHash, currentCredentials, issueToken, userView, validConfig, verifyPassword } from './auth.js'
 
 class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status }
@@ -7,7 +7,7 @@ const fail = (status, message) => { throw new HttpError(status, message) }
 const reply = (data, status = 200, message = 'OK') => Response.json({ success: status < 400, message, data, timestamp: new Date().toISOString() }, {
   status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }
 })
-const postView = row => row ? { ...row, tags: JSON.parse(row.tags) } : null
+const postView = row => row ? { ...row, tags: JSON.parse(row.tags || '[]') } : null
 const postColumns = `posts.*,
   (SELECT count(*) FROM post_likes WHERE postId=posts.id) AS likeCount,
   (SELECT count(*) FROM comments WHERE postId=posts.id AND status='APPROVED') AS commentCount`
@@ -16,6 +16,7 @@ const required = (value, name, max) => {
   return value.trim()
 }
 const optional = (value, name, max) => value == null || value === '' ? '' : required(value, name, max)
+const encoderLength = value => new TextEncoder().encode(value).length
 const slugify = value => value.toLowerCase().trim().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'post'
 async function body(request) {
   if (!request.headers.get('Content-Type')?.includes('application/json')) fail(415, 'JSON required')
@@ -26,7 +27,7 @@ async function body(request) {
     const { done, value } = await reader.read()
     if (done) break
     size += value.length
-    if (size > 524288) { await reader.cancel(); fail(413, 'Request too large') }
+    if (size > 1048576) { await reader.cancel(); fail(413, 'Request too large') }
     chunks.push(value)
   }
   const bytes = new Uint8Array(size); let offset = 0
@@ -137,18 +138,36 @@ export async function handleApi(request, env) {
       if (origin && origin !== url.origin) fail(403, 'Cross-origin writes are not allowed')
     }
     const db = env.DB
-    const admin = path.startsWith('/api/admin/') || path === '/api/admin' || path === '/api/auth/me'
-    if (admin && !await authenticate(request, env)) fail(401, 'Authentication required')
+    const admin = path.startsWith('/api/admin/') || path === '/api/admin' || path === '/api/auth/me' || path === '/api/auth/password'
+    const credentials = admin || path === '/api/auth/login' ? await currentCredentials(env) : env
+    if (admin && !await authenticate(request, credentials)) fail(401, 'Authentication required')
     if (path === '/api/auth/login' && method === 'POST') {
       await rateLimit(request, env, 'login', 5)
       const input = await body(request)
       const username = required(input.username, 'username', 100)
       const password = required(input.password, 'password', 1024)
-      const matches = await verifyPassword(input.password, env)
+      const matches = await verifyPassword(input.password, credentials)
       if (!matches || username !== env.BLOG_ADMIN_USERNAME) fail(401, 'Invalid username or password')
-      return reply({ token: await issueToken(env), tokenType: 'Bearer', expiresIn: 3600, user: userView(env) })
+      return reply({ token: await issueToken(credentials), tokenType: 'Bearer', expiresIn: 3600, user: userView(env) })
     }
     if (path === '/api/auth/me' && method === 'GET') return reply(userView(env))
+    if (path === '/api/auth/password' && method === 'POST') {
+      await rateLimit(request, env, 'password', 5)
+      const input = await body(request)
+      required(input.currentPassword, 'currentPassword', 1024)
+      if (typeof input.newPassword !== 'string' || !input.newPassword.trim() || input.newPassword.length < 12 ||
+          encoderLength(input.newPassword) > 72) fail(400, '新密码至少需要 12 个字符，且不能超过 72 个 UTF-8 字节')
+      if (input.newPassword !== input.confirmPassword) fail(400, '两次输入的新密码不一致')
+      if (input.newPassword === input.currentPassword) fail(400, '新密码不能与当前密码相同')
+      if (!await verifyPassword(input.currentPassword, credentials)) fail(400, '当前密码不正确')
+      const hash = await createPasswordHash(input.newPassword)
+      const changed = await db.prepare(`INSERT INTO admin_credentials(username, bootstrap_hash, password_hash) VALUES (?, ?, ?)
+        ON CONFLICT(username) DO UPDATE SET bootstrap_hash=excluded.bootstrap_hash, password_hash=excluded.password_hash
+        WHERE admin_credentials.bootstrap_hash != excluded.bootstrap_hash OR admin_credentials.password_hash = ?
+        RETURNING username`).bind(env.BLOG_ADMIN_USERNAME, env.BLOG_ADMIN_PASSWORD_HASH, hash, credentials.BLOG_ADMIN_PASSWORD_HASH).first()
+      if (!changed) fail(409, '密码已发生变化，请重新登录后再试')
+      return reply(null)
+    }
     if (['/api/posts', '/api/admin/posts'].includes(path)) {
       if (method === 'GET') return reply(await listPosts(db, url, admin))
       if (admin && method === 'POST') return reply(await savePost(db, await body(request)), 201)

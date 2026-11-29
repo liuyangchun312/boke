@@ -7,6 +7,7 @@ import java.util.Optional;
 public interface UserRepository {
     Optional<UserAccount> findByUsername(String username);
     UserAccount save(UserAccount user);
-    UserAccount update(UserAccount user);
+    UserAccount updateProfile(UserAccount user);
+    boolean updatePassword(String username, String expectedHash, String newHash);
     void disableByUsername(String username);
 }
