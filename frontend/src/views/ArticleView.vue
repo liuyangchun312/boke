@@ -1,10 +1,11 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Copy, Eye, Share2 } from 'lucide-vue-next'
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, Copy, Eye, Share2 } from 'lucide-vue-next'
 import { RouterLink, useRoute } from 'vue-router'
 import CommentSection from '../components/CommentSection.vue'
 import ArticleLike from '../components/ArticleLike.vue'
 import PhotoCredit from '../components/PhotoCredit.vue'
+import PostTitle from '../components/PostTitle.vue'
 import RequestState from '../components/RequestState.vue'
 import { usePublicPosts } from '../composables/usePublicPosts'
 import { fetchPost } from '../services/api'
@@ -20,6 +21,9 @@ const missing = ref(false)
 const shareMessage = ref('')
 const readingProgress = ref(0)
 const { posts } = usePublicPosts()
+const mobile = window.matchMedia('(max-width: 760px)')
+const expandContents = ref(!mobile.matches)
+const resizeContents = () => { expandContents.value = !mobile.matches }
 let requestId = 0
 let controller
 let shareTimer
@@ -108,6 +112,7 @@ onMounted(() => {
   updateReadingProgress()
   window.addEventListener('scroll', updateReadingProgress, { passive: true })
   window.addEventListener('resize', updateReadingProgress)
+  mobile.addEventListener('change', resizeContents)
 })
 onBeforeUnmount(() => {
   requestId += 1
@@ -116,6 +121,7 @@ onBeforeUnmount(() => {
   window.cancelAnimationFrame(progressFrame)
   window.removeEventListener('scroll', updateReadingProgress)
   window.removeEventListener('resize', updateReadingProgress)
+  mobile.removeEventListener('change', resizeContents)
 })
 </script>
 
@@ -128,53 +134,86 @@ onBeforeUnmount(() => {
       <p class="eyebrow">404 / ARTICLE NOT FOUND</p>
       <h1>这篇手记没有找到。</h1>
       <p>文章可能尚未发布，或者地址已经改变。</p>
-      <RouterLink class="text-link" :to="{ name: 'home' }"><ArrowLeft :size="17" />回到文章索引</RouterLink>
+      <RouterLink class="text-link" :to="{ name: 'home', hash: '#story-index' }"><ArrowLeft :size="17" />回到文章索引</RouterLink>
     </section>
     <template v-else-if="post">
-      <section class="article-heading container-narrow">
-        <RouterLink class="back-link" :to="{ name: 'home' }"><ArrowLeft :size="16" />返回文章索引</RouterLink>
+      <header class="article-heading container-narrow">
+        <RouterLink class="back-link" :to="{ name: 'home', hash: '#story-index' }">
+          <ArrowLeft :size="16" />返回手记
+        </RouterLink>
         <div class="article-heading-meta">
-          <span>{{ post.category }}</span><span>{{ formatDate(post.date) }}</span><span>{{ post.readTime }}阅读</span>
-          <span class="article-views"><Eye :size="12" />{{ post.viewCount }} 次浏览</span>
+          <RouterLink v-if="post.category" :to="{ name: 'home', query: { category: post.category } }">{{ post.category }}</RouterLink>
+          <time :datetime="post.date">{{ formatDate(post.date) }}</time>
+          <span>{{ post.readTime }}阅读</span>
+          <span class="article-views"><Eye :size="15" />{{ post.viewCount }} 次浏览</span>
         </div>
-        <h1>{{ post.title }}</h1>
+        <h1><PostTitle :title="post.title" /></h1>
         <p v-if="post.excerpt" class="article-deck">{{ post.excerpt }}</p>
-        <div class="article-byline"><span class="avatar">刘</span><span>刘杨春 · 泰和手记</span><span class="byline-dot"></span><span>更新于 {{ formatDate(post.updatedAt || post.date) }}</span></div>
-      </section>
-      <figure v-if="post.image" class="article-hero container-wide"><img :src="post.image" :srcset="post.imageSrcset || undefined" sizes="(max-width: 760px) 100vw, 90vw" :alt="post.imageCredit?.caption || post.title" width="1280" height="960" fetchpriority="high" @error="recoverImage" /><figcaption><PhotoCredit v-if="post.imageCredit" :photo="post.imageCredit" /><span v-else>刘杨春 / 泰和乡土手记</span><span>{{ post.category }}</span></figcaption></figure>
+        <div class="article-byline">
+          <RouterLink :to="{ name: 'about' }"><img src="/favicon.svg" width="28" height="28" alt="" />刘杨春</RouterLink>
+          <span>更新于 {{ formatDate(post.updatedAt || post.date) }}</span>
+        </div>
+      </header>
+      <figure v-if="post.image" class="article-hero container-wide">
+        <img
+          :src="post.image"
+          :srcset="post.imageSrcset || undefined"
+          sizes="(max-width: 760px) 100vw, (max-width: 1280px) 90vw, 1120px"
+          :alt="post.imageCredit?.caption || post.title"
+          width="1280"
+          height="960"
+          fetchpriority="high"
+          @error="recoverImage"
+        />
+        <figcaption v-if="post.imageCredit"><PhotoCredit :photo="post.imageCredit" /></figcaption>
+      </figure>
       <section class="article-body container-narrow">
         <article class="article-copy markdown-body" v-html="markdownDocument.html"></article>
-        <aside class="article-aside glass">
-          <div v-if="markdownDocument.headings.length" class="aside-block">
-            <span class="aside-label">本篇索引</span>
-            <ol><li v-for="(heading, index) in markdownDocument.headings" :key="heading.id" :class="'toc-level-' + heading.level"><a :href="'#' + heading.id"><b>{{ String(index + 1).padStart(2, '0') }}</b><span>{{ heading.text }}</span></a></li></ol>
+        <aside class="article-aside" aria-label="阅读辅助">
+          <details v-if="markdownDocument.headings.length" class="contents" :open="expandContents">
+            <summary>本文目录<ChevronDown :size="16" /></summary>
+            <ol>
+              <li v-for="(heading, index) in markdownDocument.headings" :key="heading.id" :class="'toc-level-' + heading.level">
+                <a :href="'#' + heading.id"><b>{{ String(index + 1).padStart(2, '0') }}</b><span>{{ heading.text }}</span></a>
+              </li>
+            </ol>
+          </details>
+          <div class="article-tools">
+            <div v-if="post.tags.length" class="aside-tags">
+              <RouterLink v-for="tag in post.tags" :key="tag" :to="{ name: 'home', query: { tag } }">#{{ tag }}</RouterLink>
+            </div>
+            <button class="share-button" type="button" @click="share"><Share2 :size="16" />分享这篇手记</button>
+            <p v-if="shareMessage" class="share-feedback" role="status">
+              <Check v-if="shareMessage.includes('复制')" :size="14" /><Copy v-else :size="14" />{{ shareMessage }}
+            </p>
           </div>
-          <div v-if="post.tags.length" class="aside-block">
-            <span class="aside-label">相关主题</span>
-            <div class="aside-tags"><RouterLink v-for="tag in post.tags" :key="tag" :to="{ name: 'home', query: { tag } }">#{{ tag }}</RouterLink></div>
-          </div>
-          <button class="share-button" type="button" @click="share"><Share2 :size="16" />分享这篇文章</button>
-          <p v-if="shareMessage" class="share-feedback" role="status"><Check v-if="shareMessage.includes('复制')" :size="14" /><Copy v-else :size="14" />{{ shareMessage }}</p>
         </aside>
       </section>
 
       <ArticleLike :key="post.id" :post-id="post.id" />
       <section class="article-signoff container-narrow">
         <div class="author-note">
-          <span class="author-note-mark">刘</span>
-          <div><p class="eyebrow">ABOUT THE AUTHOR / 作者</p><h2>刘杨春</h2><p>在泰和生活与行走，记录县城的风物、人文和那些值得慢慢讲述的日常。</p><RouterLink :to="{ name: 'about' }">认识作者 <ArrowRight :size="14" /></RouterLink></div>
+          <img src="/favicon.svg" alt="" width="50" height="50" />
+          <div>
+            <h2>刘杨春</h2>
+            <p>在泰和生活与行走，记录县城的风物、人文和那些值得慢慢讲述的日常。</p>
+          </div>
+          <RouterLink :to="{ name: 'about' }">认识作者<ArrowUpRight :size="16" /></RouterLink>
         </div>
         <nav v-if="newerPost || olderPost" class="article-pagination" aria-label="相邻文章">
-          <RouterLink v-if="newerPost" :to="{ name: 'article', params: { slug: newerPost.slug } }"><span><ArrowLeft :size="14" />新一篇</span><strong>{{ newerPost.title }}</strong></RouterLink>
-          <span v-else></span>
-          <RouterLink v-if="olderPost" class="next" :to="{ name: 'article', params: { slug: olderPost.slug } }"><span>继续读<ArrowRight :size="14" /></span><strong>{{ olderPost.title }}</strong></RouterLink>
+          <RouterLink v-if="newerPost" :to="{ name: 'article', params: { slug: newerPost.slug } }">
+            <span><ArrowLeft :size="15" />上一篇</span><strong>{{ newerPost.title }}</strong>
+          </RouterLink>
+          <RouterLink v-if="olderPost" class="next" :to="{ name: 'article', params: { slug: olderPost.slug } }">
+            <span>下一篇<ArrowRight :size="15" /></span><strong>{{ olderPost.title }}</strong>
+          </RouterLink>
         </nav>
       </section>
 
       <section v-if="relatedPosts.length" class="related-posts container-narrow" aria-labelledby="related-title">
         <div class="related-head">
           <div>
-            <p class="eyebrow">KEEP READING / 继续读</p>
+            <p class="eyebrow">Related notes</p>
             <h2 id="related-title">相关手记</h2>
           </div>
           <RouterLink class="index-link" :to="{ name: 'archives' }">按年月翻阅<ArrowUpRight :size="16" /></RouterLink>
@@ -182,7 +221,7 @@ onBeforeUnmount(() => {
         <div class="related-grid">
           <article v-for="item in relatedPosts" :key="item.id" class="related-card">
             <RouterLink
-              class="related-image"
+              class="related-image photo-frame"
               :to="{ name: 'article', params: { slug: item.slug } }"
               :aria-label="'阅读《' + item.title + '》'"
             >
@@ -198,7 +237,7 @@ onBeforeUnmount(() => {
             </RouterLink>
             <div class="related-copy">
               <span>{{ item.category }} · {{ formatDate(item.date) }}</span>
-              <h3><RouterLink :to="{ name: 'article', params: { slug: item.slug } }">{{ item.title }}</RouterLink></h3>
+              <h3><RouterLink :to="{ name: 'article', params: { slug: item.slug } }"><PostTitle :title="item.title" /></RouterLink></h3>
               <PhotoCredit v-if="item.imageCredit" :photo="item.imageCredit" compact />
             </div>
           </article>
@@ -206,7 +245,7 @@ onBeforeUnmount(() => {
       </section>
 
       <CommentSection :key="post.id" :post-id="post.id" />
-      <section class="article-end container-narrow"><RouterLink class="text-link" :to="{ name: 'home' }"><ArrowLeft :size="17" />回到全部文章</RouterLink></section>
+      <section class="article-end container-narrow"><RouterLink class="text-link" :to="{ name: 'home', hash: '#story-index' }"><ArrowLeft :size="17" />回到全部手记</RouterLink></section>
     </template>
   </main>
 </template>

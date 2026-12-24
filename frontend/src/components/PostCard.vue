@@ -1,11 +1,14 @@
 <script setup>
-import { ArrowUpRight, CalendarDays, Clock3, Heart, MessageCircle } from 'lucide-vue-next'
+import { ArrowRight, Heart, MessageCircle } from 'lucide-vue-next'
 import { RouterLink } from 'vue-router'
 import PhotoCredit from './PhotoCredit.vue'
+import PostTitle from './PostTitle.vue'
 import { FALLBACK_COVER, formatDate } from '../utils/blog'
 
 defineProps({
-  post: { type: Object, required: true }
+  post: { type: Object, required: true },
+  featured: Boolean,
+  list: Boolean
 })
 const recoverImage = (event) => {
   const image = event.target
@@ -16,33 +19,33 @@ const recoverImage = (event) => {
 </script>
 
 <template>
-  <article v-reveal class="story-card glass">
+  <article v-reveal class="story-card" :class="{ 'is-featured': featured }">
     <RouterLink
       class="story-card-link"
       :to="{ name: 'article', params: { slug: post.slug } }"
       :aria-label="'阅读《' + post.title + '》'"
     >
-      <div class="story-card-image">
+      <div class="story-card-image photo-frame">
         <img
           :src="post.image"
           :srcset="post.imageSrcset || undefined"
-          sizes="(max-width: 640px) 100vw, (max-width: 960px) 50vw, 33vw"
+          :sizes="list ? '26vw' : '(max-width: 760px) 90vw, 50vw'"
           :alt="post.imageCredit?.caption || post.title"
           width="1280"
           height="960"
-          loading="lazy"
+          :loading="featured ? 'eager' : 'lazy'"
           @error="recoverImage"
         />
-        <span v-if="post.category" class="story-category glass">{{ post.category }}</span>
-        <span class="story-image-arrow glass" aria-hidden="true"><ArrowUpRight :size="20" /></span>
       </div>
       <div class="story-card-body">
         <div class="story-meta">
-          <time :datetime="post.date"><CalendarDays :size="14" />{{ formatDate(post.date) }}</time>
-          <span><Clock3 :size="14" />{{ post.readTime }}</span>
+          <span v-if="post.category" class="story-category">{{ post.category }}</span>
+          <time :datetime="post.date">{{ formatDate(post.date) }}</time>
+          <span>{{ post.readTime }}阅读</span>
         </div>
-        <h3>{{ post.title }}</h3>
+        <h3><PostTitle :title="post.title" /></h3>
         <p>{{ post.excerpt }}</p>
+        <span v-if="featured" class="read-on">阅读全文<ArrowRight :size="17" /></span>
       </div>
     </RouterLink>
     <footer class="story-footer">

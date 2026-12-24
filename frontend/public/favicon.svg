@@ -1,23 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <defs>
-    <linearGradient id="sky" x2=".25" y2="1">
-      <stop stop-color="#0a7afa"/><stop offset=".68" stop-color="#70dafe"/>
-    </linearGradient>
-    <linearGradient id="valley" x2=".9" y2=".5">
-      <stop stop-color="#0e699c"/><stop offset="1" stop-color="#033f92"/>
-    </linearGradient>
-    <clipPath id="tile">
-      <path d="M32 1C6 1 1 6 1 32s5 31 31 31 31-5 31-31S58 1 32 1Z"/>
-    </clipPath>
-  </defs>
-  <g clip-path="url(#tile)">
-    <path fill="url(#sky)" d="M0 0H64V64H0Z"/>
-    <circle cx="43" cy="18" r="7.5" fill="#fff"/>
-    <path d="M0 39 19 18Q21 16 24 19L40 36 51 27Q53 25 56 28L64 36V58H0Z" fill="#d6f9ff"/>
-    <path d="M0 36 15 27Q18 25 22 29L39 43H0Z" fill="#62ccb7"/>
-    <path d="M64 29Q52 30 40 37T0 40V64H64Z" fill="#0a95a9"/>
-    <path d="M0 35Q14 44 32 44T64 38V64H0Z" fill="url(#valley)"/>
-    <path d="M52 36C46 42 12 41 21 48C25 51 57 55 37 65H19C51 55 12 54 12 48 12 40 39 43 52 36Z" fill="white"/>
+  <title>刘</title>
+  <path fill="#A83C32" d="M4 1 30 2 57 1Q63 1 62 7L63 56Q64 63 58 62L34 63 6 62Q0 63 1 56L2 29 1 6Q1 1 4 1Z"/>
+  <g fill="#F8F6F0">
+    <path fill-rule="evenodd" d="M5 5 24 4.7 58.8 5.3 59 57Q59 59 57 59L5 58.5ZM7 7 6.5 56.6 57 57.2 56.6 7Z"/>
+    <path d="M19 11q10 1 10 7l-6 1q-1-5-4-8ZM10 21l22-1 3-2 3 5-28 2Z"/>
+    <path d="M28 24l6 1Q29 45 10 53l-1-2q15-10 19-27Z"/>
+    <path d="M13 28q14 5 23 17l-4 5Q25 39 12 30ZM38 16l5 1-.6 24-4.4 1ZM47 11l6 .7-.4 37Q52 54 45 54l-5-6 7 1Z"/>
   </g>
-  <path d="M32 1C6 1 1 6 1 32s5 31 31 31 31-5 31-31S58 1 32 1Z" fill="none" stroke="#ffffff9c" stroke-width="2"/>
 </svg>

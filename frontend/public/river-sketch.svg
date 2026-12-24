@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 230" fill="none">
+  <defs>
+    <path id="reed" d="M0 0Q-1-28 3-53M1-34Q6-50 9-51M0-17Q-4-45-13-51Q-5-39 0-17M0-6Q7-32 22-41Q8-29 0-6M3-52Q0-71 10-81Q4-68 5-57ZM4-59Q8-75 17-76Q10-73 4-59Z"/>
+    <g id="grove">
+      <path d="M0 0q-3-13 2-14-2-7 3-10-1-13 5-19 6 12 5 20 6 9 3 19l4 3q-3-18 4-24 4-4 6 4 4-1 5 6 4 1 4 13l5 2q-4-11 1-16 4-19 8-16 6 11 4 15 5 0 4 14Z"/>
+      <path d="M-4 0h70M0-5l7-18 4-14 4 31m4 1 6-12 3-4 3 17m14 0 8-22 6 24" stroke-width=".6"/>
+    </g>
+  </defs>
+  <circle cx="335" cy="68" r="24" fill="#ad4836" opacity=".8"/>
+  <g fill="#617f70">
+    <path opacity=".12" d="M12 129Q46 109 71 109L110 96 139 99 166 83 182 81 202 71 208 72 227 63 243 68 258 85 275 89 287 86 308 91 328 86 358 98 389 102 445 126Z"/>
+    <path opacity=".18" d="M90 127 158 102 173 94 183 95 216 84 230 86 253 98 282 106 320 108 351 90 373 86 396 72 407 74 436 54 459 61 465 74 476 77 509 120Z"/>
+    <path opacity=".26" d="m12 138 48-26 30-4 35-13 10 1 36 15 37 1 31 9 41-4 31 4 23-14 26 1 34-9 11-7 23 1 11-8 47 17 25 34Z"/>
+  </g>
+  <g stroke="#476555" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke-width=".85" opacity=".62" d="m36 119 37-12 8 2 31-12 16-3 28 13 22 4 32 2 24 7 49-3 17 3m-139-17 24-9 33-11 11 3 17 9 28 9m77-14 22-5 20-13 14 1 28-19 22 6 12 17m-147 38 11-7 18-1 6 2 37-11 12-7 22 2 11-8 22 9 22 6"/>
+    <g fill="#476555" opacity=".53">
+      <use href="#grove" transform="translate(60 137) scale(.7 .6)"/>
+      <use href="#grove" transform="translate(102 137) scale(.92 .38)"/>
+      <use href="#grove" transform="translate(168 136) scale(.68 .22)"/>
+      <use href="#grove" transform="translate(315 136) scale(.58 .21)"/>
+      <use href="#grove" transform="translate(364 136) scale(.62 .4)"/>
+      <use href="#grove" transform="translate(398 136) scale(.84 .67)"/>
+      <use href="#grove" transform="translate(448 136) scale(.84 .85)"/>
+    </g>
+    <path d="m16 138 148-2 96 1m-59-4 80-1m-50 6 91-1 172-2M35 151l87-3 59-1m-83 7 46-1m68-7 69-2m-41 5 23-1m102 4 119-3m-145 8 72-1m-44 5 26-1M60 177l134-4m-60 7 37-1m-10 22 99-4m-41 8 20-1m-37-13 13-1m79 14 73-3m-14-16 103-3m-69 8 37-2" stroke-width=".8" opacity=".58"/>
+    <path fill="#476555" d="m239 171 9 2 41-1 13-4-8 6-45 2Zm14 1q3-10 12-9l9 1 4 8m3-1 1-12 4-1 2 12Zm-2-15 6-4 6 4Zm4 6-16 23" stroke-width="1.2"/>
+    <path d="m230 178 70-2m-20 6 29-1m-52 3-19 1" opacity=".8"/>
+    <path d="M115 65q7-3 13 4 4-10 14-9m8-15q6-1 10 4 3-9 11-8m-12 19q5-2 8 2 4-6 9-6" stroke-width="1.65"/>
+    <g fill="#476555" stroke-width=".9">
+      <path d="M10 196q47-9 85-7l46 1-41 2-13 3-35-1Zm370-26 45-8 79-4-11 5-64 2Z"/>
+      <use href="#reed" transform="translate(76 192) rotate(-20) scale(.82)"/>
+      <use href="#reed" transform="translate(58 194) rotate(-32) scale(.69)"/>
+      <use href="#reed" transform="translate(49 192) rotate(5) scale(.97)"/>
+      <use href="#reed" transform="translate(86 191) rotate(12) scale(.67)"/>
+      <use href="#reed" transform="translate(101 191) rotate(23) scale(.46)"/>
+      <use href="#reed" transform="translate(38 194) rotate(-14) scale(.53)"/>
+      <use href="#reed" transform="translate(463 163) rotate(-28) scale(.48)"/>
+      <use href="#reed" transform="translate(473 162) rotate(11) scale(.6)"/>
+      <use href="#reed" transform="translate(446 165) rotate(-5) scale(.33)"/>
+    </g>
+  </g>
+</svg>

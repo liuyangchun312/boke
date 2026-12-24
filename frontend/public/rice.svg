@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 204" fill="none" stroke="#B89B68" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <path id="grain" d="M0 0Q6 6 1 14Q-4 9 0 0ZM1 14l1 4M0 3l1 9" stroke-width=".8"/>
+    <g id="spikelet">
+      <path d="M0 0Q-9 9-11 37M-7 14l-9 7m10-13-8 4m4 15 8-11" stroke-width=".8"/>
+      <use href="#grain" transform="translate(-2 6) rotate(-18)"/>
+      <use href="#grain" transform="translate(-12 11) rotate(28)"/>
+      <use href="#grain" transform="translate(-15 20) rotate(36)"/>
+      <use href="#grain" transform="translate(-10 17) rotate(6)"/>
+      <use href="#grain" transform="translate(-4 20) rotate(-7)"/>
+      <use href="#grain" transform="translate(-9 31) rotate(-6)"/>
+      <use href="#grain" transform="translate(-14 29) rotate(20)"/>
+      <use href="#grain" transform="translate(-12 40) rotate(6)"/>
+    </g>
+  </defs>
+  <path d="M192 198Q174 76 116 51Q64 27 29 69M193 197Q172 61 104 48M177 136Q185 61 154 5Q188 73 177 136M184 157Q143 111 92 120Q154 116 184 157ZM161 94Q141 58 90 40Q137 51 161 94"/>
+  <path d="M161 97Q152 63 114 59M131 63Q114 37 83 35M110 49Q85 43 61 60M65 44Q49 45 32 63M48 53 29 60 18 73M43 57 17 85"/>
+  <use href="#spikelet" transform="translate(47 55) rotate(14)"/>
+  <use href="#spikelet" transform="translate(68 43) rotate(17) scale(.86)"/>
+  <use href="#spikelet" transform="translate(76 48) rotate(4)"/>
+  <use href="#spikelet" transform="translate(88 46) rotate(-4) scale(.84)"/>
+  <use href="#spikelet" transform="translate(103 52) rotate(-14) scale(.9)"/>
+  <use href="#spikelet" transform="translate(123 60) rotate(-17) scale(.86)"/>
+  <use href="#spikelet" transform="translate(142 69) rotate(-18) scale(.72)"/>
+</svg>

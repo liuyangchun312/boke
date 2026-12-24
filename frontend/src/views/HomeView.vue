@@ -1,10 +1,12 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { ArrowDown, ArrowRight, ArrowUpRight, ChevronDown, LayoutGrid, List, ListFilter, Search, X } from 'lucide-vue-next'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { ArrowDown, ArrowRight, ArrowUpRight, ChevronDown, LayoutGrid, List, Search, X } from 'lucide-vue-next'
+import { RouterLink, useRoute } from 'vue-router'
+import HometownGallery from '../components/HometownGallery.vue'
 import JournalCover from '../components/JournalCover.vue'
 import PostCard from '../components/PostCard.vue'
 import PhotoCredit from '../components/PhotoCredit.vue'
+import CategoryNav from '../components/CategoryNav.vue'
 import RequestState from '../components/RequestState.vue'
 import { usePublicPosts } from '../composables/usePublicPosts'
 import { photographs } from '../data/photographs'
@@ -12,7 +14,6 @@ import { filterPosts } from '../utils/blog'
 import '../home.css'
 
 const route = useRoute()
-const router = useRouter()
 const { posts, categories, tags, loading, error, load } = usePublicPosts()
 const filters = computed(() => ({
   category: String(route.query.category || ''),
@@ -38,28 +39,24 @@ const sectionTitle = computed(() =>
       ? `#${filters.value.tag}`
       : filters.value.category || '最近写下的'
 )
-const withFilter = (key, value) => ({ ...route.query, [key]: value || undefined })
 const topics = [
   {
     title: '江河与田野',
-    english: 'RIVERS & FIELDS',
     category: '江河田园',
     photo: photographs.fields,
-    note: '水路、农时，与四季的细小变化。'
+    note: '沿着河岸和田埂，记下水位与农时。'
   },
   {
-    title: '小城的日常',
-    english: 'EVERYDAY TAIHE',
+    title: '小城与日常',
     category: '小城日常',
     photo: photographs.village,
-    note: '走进街巷，留一段时间给生活。'
+    note: '从清早的菜市，走到傍晚的街口。'
   },
   {
     title: '人文与旧迹',
-    english: 'PLACES & MEMORIES',
     category: '人文古迹',
     photo: photographs.street,
-    note: '从一首诗、一处地名，读懂家乡。'
+    note: '从一首诗、一个地名，寻访泰和旧事。'
   }
 ]
 </script>
@@ -68,63 +65,46 @@ const topics = [
   <main id="main-content" class="home-page">
     <JournalCover />
     <section id="story-index" class="story-index container-wide" aria-labelledby="index-title">
-      <h2 id="index-title" class="sr-only">{{ sectionTitle }}</h2>
       <div class="category-strip">
-        <nav v-glint class="category-list glass" aria-label="文章分类">
-          <RouterLink
-            class="category-pill"
-            :class="{ active: !filters.category }"
-            :aria-current="!filters.category ? 'true' : 'false'"
-            :to="{ name: 'home', query: withFilter('category', '') }"
-          >全部手记</RouterLink>
-          <RouterLink
-            v-for="category in categories"
-            :key="category"
-            class="category-pill"
-            :class="{ active: filters.category === category }"
-            :aria-current="filters.category === category ? 'true' : 'false'"
-            :to="{ name: 'home', query: withFilter('category', category) }"
-          >{{ category }}</RouterLink>
-        </nav>
-        <label class="category-picker glass">
-          <ListFilter :size="18" />
-          <select
-            :value="filters.category"
-            aria-label="文章分类"
-            @change="router.push({ name: 'home', query: withFilter('category', $event.target.value) })"
-          >
-            <option value="">全部手记</option>
-            <option v-for="category in categories" :key="category" :value="category">{{ category }}</option>
-          </select>
-          <ChevronDown :size="16" />
-        </label>
-        <div v-glint class="view-options glass">
-          <span class="category-count" aria-live="polite">{{ loading ? '…' : filteredPosts.length }} 篇手记</span>
+        <div class="section-heading">
+          <h2 id="index-title">最近写下的</h2>
+          <span class="eyebrow">Latest notes</span>
+        </div>
+        <CategoryNav :categories="categories" aria-label="文章分类" />
+        <div class="view-options">
+          <span class="category-count" aria-live="polite">
+            <span class="sr-only">{{ sectionTitle }}，</span>{{ loading ? '…' : filteredPosts.length }} 篇
+          </span>
           <div class="view-switch" role="group" aria-label="文章布局">
             <button type="button" title="网格视图" aria-label="网格视图" :aria-pressed="!listMode" @click="listMode = false">
               <LayoutGrid :size="18" />
             </button>
             <button type="button" title="列表视图" aria-label="列表视图" :aria-pressed="listMode" @click="listMode = true">
-              <List :size="20" />
+              <List :size="21" />
             </button>
           </div>
         </div>
       </div>
       <div v-if="hasFilters" class="active-filter">
-        <span v-if="filters.q">搜索：{{ filters.q }}</span
-        ><span v-if="filters.tag">主题：{{ filters.tag }}</span
-        ><RouterLink :to="{ name: 'home', hash: '#story-index' }"
-          ><X :size="14" />清除筛选</RouterLink
-        >
+        <span v-if="filters.category">{{ filters.category }}</span>
+        <span v-if="filters.q">搜索「{{ filters.q }}」</span>
+        <span v-if="filters.tag">#{{ filters.tag }}</span>
+        <RouterLink :to="{ name: 'home', hash: '#story-index' }"><X :size="14" />清除筛选</RouterLink>
       </div>
       <RequestState v-if="loading" state="loading" light />
       <RequestState v-else-if="error" state="error" :message="error" light @retry="load" />
       <template v-else-if="filteredPosts.length">
         <div class="story-grid" :class="{ 'story-list': listMode }">
-          <PostCard v-for="post in visiblePosts" :key="post.id" :post="post" />
+          <PostCard
+            v-for="(post, index) in visiblePosts"
+            :key="post.id"
+            :post="post"
+            :featured="index === 0 && !listMode"
+            :list="listMode"
+          />
         </div>
         <div class="story-more">
-          <button v-if="remainingPosts" type="button" class="story-more-button glass" @click="showMore">
+          <button v-if="remainingPosts" type="button" class="story-more-button" @click="showMore">
             继续阅读更多手记
             <small>还有 {{ remainingPosts }} 篇</small>
             <ArrowDown :size="16" />
@@ -144,69 +124,61 @@ const topics = [
           >查看全部手记<ArrowRight :size="16"
         /></RouterLink>
       </div>
-      <div v-if="!loading && !error && tags.length" class="tag-section">
-        <span class="tag-intro">字里行间</span>
+      <details v-if="!loading && !error && tags.length" class="tag-section" :open="!!filters.tag">
+        <summary>按主题翻阅<ChevronDown :size="16" /></summary>
         <div class="tag-list">
           <RouterLink
             v-for="tag in tags"
             :key="tag"
             class="tag-link"
             :class="{ active: filters.tag === tag }"
-            :to="{ name: 'home', query: withFilter('tag', filters.tag === tag ? '' : tag) }"
-            >{{ tag }}</RouterLink
-          >
+            :to="{ name: 'home', query: { ...route.query, tag: filters.tag === tag ? undefined : tag }, hash: '#story-index' }"
+          >#{{ tag }}</RouterLink>
         </div>
-      </div>
+      </details>
     </section>
-    <section class="field-topics">
-      <div class="container-wide">
-        <div v-reveal class="section-heading">
-          <div>
-            <p class="eyebrow">A SENSE OF PLACE</p>
-            <h2>在泰和，慢一点。</h2>
-          </div>
-          <p class="section-note">把熟悉的地方，重新看一遍。</p>
-        </div>
-        <div class="topic-grid">
-          <article v-for="(topic, index) in topics" :key="topic.title" v-reveal class="topic">
-            <RouterLink :to="{ name: 'home', query: { category: topic.category } }"
-              ><div class="topic-image">
-                <img
-                  :src="topic.photo.image"
-                  :srcset="topic.photo.srcset"
-                  sizes="(max-width: 600px) 100vw, (max-width: 900px) 45vw, 30vw"
-                  :alt="topic.photo.caption"
-                  width="1280"
-                  height="960"
-                  loading="lazy"
-                /><span>{{ String(index + 1).padStart(2, '0') }}</span>
-              </div>
-              <div class="topic-heading">
-                <h3>{{ topic.title }}</h3>
-                <ArrowUpRight :size="24" />
-              </div>
-              <small>{{ topic.english }}</small>
-              <p>{{ topic.note }}</p></RouterLink
-            ><PhotoCredit :photo="topic.photo" compact />
-          </article>
-        </div>
-      </div>
-    </section>
-    <section v-reveal class="letter-section container-wide">
-      <div class="letter-label">
-        <span class="eyebrow">A NOTE FROM HOME</span
-        ><span class="letter-seal" aria-hidden="true">刘</span>
-        <small class="letter-meta">写于江西 · 泰和<br />二〇二六年</small>
-      </div>
+
+    <section v-reveal class="letter-section container-wide" aria-labelledby="author-title">
       <div class="letter-copy">
-        <h2>家乡不只是远方。<br />也是眼前，<br class="letter-break" /><em>值得认真过的一天。</em></h2>
-        <p>
-          我是刘杨春。写快阁的诗，写赣江的风，也写街巷里真实而普通的生活。这本手记，留给泰和，也留给愿意停一停的你。
-        </p>
-        <RouterLink class="text-link" :to="{ name: 'about' }"
-          >关于我与这本手记<ArrowUpRight :size="18"
-        /></RouterLink>
+        <p class="eyebrow">A note from home</p>
+        <h2 id="author-title">我是刘杨春，生活在江西泰和。</h2>
+        <p>这里记录赣江边的四季、县城里的日常、家乡的风物，以及那些值得慢慢讲述的人和事。</p>
+        <RouterLink class="text-link" :to="{ name: 'about' }">关于我与这本手记<ArrowUpRight :size="17" /></RouterLink>
+      </div>
+      <img class="letter-landscape" src="/river-sketch.svg" alt="" width="520" height="230" loading="lazy" />
+    </section>
+
+    <section class="field-topics container-wide" aria-labelledby="topics-title">
+      <div v-reveal class="section-heading">
+        <h2 id="topics-title">从泰和出发</h2>
+        <span class="eyebrow">Explore Taihe</span>
+      </div>
+      <div class="topic-grid">
+        <article v-for="(topic, index) in topics" :key="topic.title" v-reveal class="topic">
+          <RouterLink :to="{ name: 'home', query: { category: topic.category } }">
+            <div class="topic-image photo-frame">
+              <img
+                :src="topic.photo.image"
+                :srcset="topic.photo.srcset"
+                sizes="(max-width: 760px) 90vw, 30vw"
+                :alt="topic.photo.caption"
+                width="1280"
+                height="960"
+                loading="lazy"
+              />
+            </div>
+            <div class="topic-heading">
+              <span aria-hidden="true">0{{ index + 1 }}</span>
+              <h3>{{ topic.title }}</h3>
+              <ArrowUpRight :size="20" />
+            </div>
+            <p>{{ topic.note }}</p>
+            <span class="sr-only">浏览「{{ topic.category }}」分类</span>
+          </RouterLink>
+          <PhotoCredit :photo="topic.photo" compact />
+        </article>
       </div>
     </section>
+    <HometownGallery />
   </main>
 </template>

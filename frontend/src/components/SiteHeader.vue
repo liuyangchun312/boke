@@ -1,12 +1,13 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ArrowRight, BookOpen, CalendarDays, Menu, Moon, Search, Sun, UserRound, X } from 'lucide-vue-next'
+import { ArrowRight, Menu, Moon, Search, Sun, X } from 'lucide-vue-next'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 const route = useRoute()
 const router = useRouter()
 const mobileMenuOpen = ref(false)
 const searchOpen = ref(false)
+const scrolled = ref(false)
 const searchQuery = ref('')
 const searchInput = ref(null)
 const searchDialog = ref(null)
@@ -21,7 +22,7 @@ try {
 } catch { /* Private windows may disallow storage. */ }
 watch(dark, (value) => {
   document.documentElement.dataset.theme = value ? 'dark' : 'light'
-  document.querySelector('meta[name="theme-color"]').content = value ? '#101b2b' : '#edf4fa'
+  document.querySelector('meta[name="theme-color"]').content = value ? '#1b211e' : '#f8f6f0'
 }, { immediate: true })
 const toggleTheme = () => {
   dark.value = !dark.value
@@ -35,6 +36,7 @@ const publicQuery = computed(() => ({
   ...(route.query.tag ? { tag: route.query.tag } : {}),
   ...(route.query.q ? { q: route.query.q } : {})
 }))
+const atIndex = computed(() => route.hash === '#story-index' || Object.keys(publicQuery.value).length > 0)
 
 const closeSearch = () => {
   searchDialog.value?.close()
@@ -86,6 +88,7 @@ const handleKey = (event) => {
   mobileMenuOpen.value = false
   menuTrigger.value?.focus()
 }
+const updateScrolled = () => { scrolled.value = window.scrollY > 18 }
 watch(
   () => route.fullPath,
   () => {
@@ -99,23 +102,26 @@ watch([mobileMenuOpen, searchOpen], ([menu, search]) => {
 })
 onMounted(() => {
   document.addEventListener('keydown', handleKey)
+  updateScrolled()
+  window.addEventListener('scroll', updateScrolled, { passive: true })
   mobileViewport = window.matchMedia('(max-width: 760px)')
   mobileViewport.addEventListener('change', closeMenuOnDesktop)
 })
 onBeforeUnmount(() => {
   document.removeEventListener('keydown', handleKey)
+  window.removeEventListener('scroll', updateScrolled)
   mobileViewport?.removeEventListener('change', closeMenuOnDesktop)
   document.body.style.overflow = ''
 })
 </script>
 
 <template>
-  <header class="site-header" @focusout="closeMenuOnFocusExit">
+  <header class="site-header" :class="{ 'is-scrolled': scrolled }" @focusout="closeMenuOnFocusExit">
     <button v-if="mobileMenuOpen" class="menu-shade" type="button" tabindex="-1" aria-label="收起导航" @click="mobileMenuOpen = false"></button>
-    <div v-glint class="header-inner container-wide glass">
+    <div class="header-inner container-wide">
       <RouterLink class="brand" :to="{ name: 'home' }" aria-label="返回刘杨春的泰和乡土手记首页">
-        <img src="/favicon.svg" width="40" height="40" alt="" />
-        <strong>刘杨春的博客</strong>
+        <img src="/favicon.svg" width="44" height="44" alt="" />
+        <span class="brand-copy"><strong>泰和乡土手记</strong><small>LIU YANGCHUN / FIELD NOTES</small></span>
       </RouterLink>
       <nav
         id="main-navigation"
@@ -125,14 +131,25 @@ onBeforeUnmount(() => {
         :class="{ 'is-open': mobileMenuOpen }"
         aria-label="主导航"
       >
-        <RouterLink class="nav-link" :class="{ 'is-reading': route.name === 'article' }" :to="{ name: 'home' }">
-          <BookOpen :size="17" />阅读手记
+        <RouterLink class="nav-link" :aria-current-value="atIndex ? 'false' : 'page'" :to="{ name: 'home' }">
+          首页
+        </RouterLink>
+        <RouterLink
+          class="nav-link"
+          :class="{ 'is-reading': route.name === 'article' }"
+          :aria-current-value="atIndex ? 'location' : 'false'"
+          :to="{ name: 'home', hash: '#story-index' }"
+        >
+          乡土手记
         </RouterLink>
         <RouterLink class="nav-link" :to="{ name: 'archives', query: publicQuery }">
-          <CalendarDays :size="17" />年月档案
+          年月档案
         </RouterLink>
+        <span class="nav-link nav-link-disabled" role="link" aria-disabled="true" title="家乡地图暂未开放" @click.stop>
+          家乡地图
+        </span>
         <RouterLink class="nav-link" :to="{ name: 'about' }">
-          <UserRound :size="17" />关于作者
+          关于我
         </RouterLink>
       </nav>
       <div class="header-actions">
@@ -176,7 +193,7 @@ onBeforeUnmount(() => {
   <dialog
     id="journal-search"
     ref="searchDialog"
-    class="search-dialog glass"
+    class="search-dialog"
     aria-labelledby="search-title"
     @close="searchOpen = false"
     @click="

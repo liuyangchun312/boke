@@ -91,8 +91,8 @@ onBeforeUnmount(() => {
   <section class="comment-section container-narrow" aria-labelledby="comments-title">
     <div class="comment-heading">
       <div>
-        <p class="eyebrow">READER NOTES / 读者留言</p>
-        <h2 id="comments-title">在这里，留下一句话。</h2>
+        <p class="eyebrow">Reader notes</p>
+        <h2 id="comments-title">读者留言</h2>
       </div>
       <span>{{ comments.length.toString().padStart(2, '0') }} 则</span>
     </div>
