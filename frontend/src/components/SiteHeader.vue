@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ArrowRight, Menu, Search, X } from 'lucide-vue-next'
+import { ArrowRight, BookOpen, CalendarDays, Menu, Moon, Search, Sun, UserRound, X } from 'lucide-vue-next'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 const route = useRoute()
@@ -13,6 +13,22 @@ const searchDialog = ref(null)
 const searchTrigger = ref(null)
 const menuTrigger = ref(null)
 const navigation = ref(null)
+const dark = ref(window.matchMedia('(prefers-color-scheme: dark)').matches)
+const themeKey = 'taihe-appearance'
+try {
+  const saved = localStorage.getItem(themeKey)
+  if (saved) dark.value = saved === 'dark'
+} catch { /* Private windows may disallow storage. */ }
+watch(dark, (value) => {
+  document.documentElement.dataset.theme = value ? 'dark' : 'light'
+  document.querySelector('meta[name="theme-color"]').content = value ? '#101b2b' : '#edf4fa'
+}, { immediate: true })
+const toggleTheme = () => {
+  dark.value = !dark.value
+  try {
+    localStorage.setItem(themeKey, dark.value ? 'dark' : 'light')
+  } catch { /* Keep the selection for this page. */ }
+}
 let mobileViewport
 const publicQuery = computed(() => ({
   ...(route.query.category ? { category: route.query.category } : {}),
@@ -60,7 +76,12 @@ const closeMenuOnFocusExit = (event) => {
   )
     mobileMenuOpen.value = false
 }
-const handleEscape = (event) => {
+const handleKey = (event) => {
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' && !document.querySelector('.editor-overlay')) {
+    event.preventDefault()
+    if (!event.repeat) toggleSearch()
+    return
+  }
   if (event.key !== 'Escape' || !mobileMenuOpen.value) return
   mobileMenuOpen.value = false
   menuTrigger.value?.focus()
@@ -77,12 +98,12 @@ watch([mobileMenuOpen, searchOpen], ([menu, search]) => {
   document.body.style.overflow = menu || search ? 'hidden' : ''
 })
 onMounted(() => {
-  document.addEventListener('keydown', handleEscape)
+  document.addEventListener('keydown', handleKey)
   mobileViewport = window.matchMedia('(max-width: 760px)')
   mobileViewport.addEventListener('change', closeMenuOnDesktop)
 })
 onBeforeUnmount(() => {
-  document.removeEventListener('keydown', handleEscape)
+  document.removeEventListener('keydown', handleKey)
   mobileViewport?.removeEventListener('change', closeMenuOnDesktop)
   document.body.style.overflow = ''
 })
@@ -90,39 +111,54 @@ onBeforeUnmount(() => {
 
 <template>
   <header class="site-header" @focusout="closeMenuOnFocusExit">
-    <div class="header-inner container-wide">
-      <RouterLink class="brand" :to="{ name: 'home' }" aria-label="返回刘杨春的泰和乡土手记首页"
-        ><span class="brand-mark">刘</span
-        ><span class="brand-copy"
-          ><strong>泰和乡土手记</strong><small>LIU YANGCHUN / FIELD NOTES</small></span
-        ></RouterLink
-      >
+    <button v-if="mobileMenuOpen" class="menu-shade" type="button" tabindex="-1" aria-label="收起导航" @click="mobileMenuOpen = false"></button>
+    <div v-glint class="header-inner container-wide glass">
+      <RouterLink class="brand" :to="{ name: 'home' }" aria-label="返回刘杨春的泰和乡土手记首页">
+        <img src="/favicon.svg" width="40" height="40" alt="" />
+        <strong>刘杨春的博客</strong>
+      </RouterLink>
       <nav
         id="main-navigation"
         ref="navigation"
         class="main-nav"
+        @click="mobileMenuOpen = false"
         :class="{ 'is-open': mobileMenuOpen }"
         aria-label="主导航"
       >
-        <RouterLink class="nav-link" :to="{ name: 'home' }"><span>01</span>阅读手记</RouterLink
-        ><RouterLink class="nav-link" :to="{ name: 'archives', query: publicQuery }"
-          ><span>02</span>年月档案</RouterLink
-        ><RouterLink class="nav-link" :to="{ name: 'about' }"><span>03</span>关于作者</RouterLink>
-        <p class="mobile-nav-note">从家乡出发，把日子写下来。</p>
+        <RouterLink class="nav-link" :class="{ 'is-reading': route.name === 'article' }" :to="{ name: 'home' }">
+          <BookOpen :size="17" />阅读手记
+        </RouterLink>
+        <RouterLink class="nav-link" :to="{ name: 'archives', query: publicQuery }">
+          <CalendarDays :size="17" />年月档案
+        </RouterLink>
+        <RouterLink class="nav-link" :to="{ name: 'about' }">
+          <UserRound :size="17" />关于作者
+        </RouterLink>
       </nav>
       <div class="header-actions">
         <button
           ref="searchTrigger"
           class="icon-button"
           type="button"
-          title="搜索文章"
+          title="搜索文章 (Ctrl / ⌘ K)"
           aria-label="搜索文章"
+          aria-keyshortcuts="Control+k Meta+k"
           :aria-expanded="searchOpen"
           aria-controls="journal-search"
           @click="toggleSearch"
         >
-          <Search :size="19" :stroke-width="1.5" /></button
-        ><button
+          <Search :size="20" />
+        </button>
+        <button
+          class="icon-button"
+          type="button"
+          :title="dark ? '切换到浅色模式' : '切换到深色模式'"
+          :aria-label="dark ? '切换到浅色模式' : '切换到深色模式'"
+          @click="toggleTheme"
+        >
+          <Sun v-if="dark" :size="20" /><Moon v-else :size="20" />
+        </button>
+        <button
           ref="menuTrigger"
           class="icon-button menu-trigger"
           type="button"
@@ -140,7 +176,7 @@ onBeforeUnmount(() => {
   <dialog
     id="journal-search"
     ref="searchDialog"
-    class="search-dialog"
+    class="search-dialog glass"
     aria-labelledby="search-title"
     @close="searchOpen = false"
     @click="
@@ -150,7 +186,7 @@ onBeforeUnmount(() => {
     "
   >
     <div class="search-dialog-head">
-      <p class="eyebrow">SEARCH THE JOURNAL</p>
+      <h2 id="search-title">搜索手记</h2>
       <button
         class="icon-button"
         type="button"
@@ -161,7 +197,6 @@ onBeforeUnmount(() => {
         <X :size="21" />
       </button>
     </div>
-    <h2 id="search-title">找一篇手记。</h2>
     <form class="search-dock" role="search" @submit.prevent="search">
       <div class="search-dock-input">
         <Search :size="21" :stroke-width="1.5" /><input

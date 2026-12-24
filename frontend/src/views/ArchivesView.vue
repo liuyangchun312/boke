@@ -3,6 +3,8 @@ import { computed } from 'vue'
 import { ArrowUpRight, CalendarDays, Search, X } from 'lucide-vue-next'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import RequestState from '../components/RequestState.vue'
+import PhotoCredit from '../components/PhotoCredit.vue'
+import { photographs } from '../data/photographs'
 import { usePublicPosts } from '../composables/usePublicPosts'
 import { buildArchiveGroups, filterPosts, formatDate } from '../utils/blog'
 
@@ -30,12 +32,13 @@ const updateTag = (event) => router.push({ name: 'archives', query: withFilter('
 <template>
   <main id="main-content" class="archive-page">
     <header class="page-intro container-wide">
-      <p class="eyebrow">ARCHIVES / 泰和档案</p>
-      <h1>循着年月，<br /><em>翻阅泰和。</em></h1>
+      <p class="eyebrow"><CalendarDays :size="17" />年月档案</p>
+      <h1>循着年月，<wbr /><em>翻阅泰和。</em></h1>
       <p>按写下的时间整理每一篇乡土手记。</p>
+      <PhotoCredit :photo="photographs.town" compact />
     </header>
 
-    <section class="archive-filters container-wide" aria-label="筛选文章档案">
+    <section class="archive-filters glass container-wide" aria-label="筛选文章档案">
       <div class="filter-line">
         <span>分类</span>
         <RouterLink :class="{ active: !filters.category }" :to="{ name: 'archives', query: withFilter('category', '') }">全部</RouterLink>
@@ -56,7 +59,7 @@ const updateTag = (event) => router.push({ name: 'archives', query: withFilter('
         <div class="archive-summary"><CalendarDays :size="17" /><span>共 {{ filteredPosts.length }} 篇文章</span></div>
         <section v-for="group in groups" :key="group.year" class="archive-year">
           <h2>{{ group.year }}</h2>
-          <div class="archive-months">
+          <div class="archive-months glass">
             <div v-for="month in group.months" :key="month.month" class="archive-month">
               <div class="archive-month-label">{{ month.month || '--' }}<small>月</small></div>
               <div class="archive-rows">

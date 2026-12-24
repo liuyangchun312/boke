@@ -69,13 +69,12 @@ onBeforeUnmount(() => {
 <style scoped>
 .account-security { max-width: 760px; }
 .password-form { max-width: 540px; padding: 0 30px 34px; }
-.password-intro { margin: 0 0 26px; color: #62665e; font-size: 13px; line-height: 1.9; overflow-wrap: anywhere; }
+.password-intro { margin: 0 0 26px; color: var(--muted); font-size: 14px; line-height: 1.9; overflow-wrap: anywhere; }
 .password-intro strong { color: var(--ink); }
 fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 label { display: block; margin-bottom: 9px; color: var(--ink); font-size: 13px; }
-input:not([hidden]) { width: 100%; min-height: 46px; margin-bottom: 22px; padding: 10px 12px; border: 1px solid var(--paper-line); border-radius: 0; color: var(--ink); background: var(--paper); font: inherit; }
-input:focus-visible { outline: 2px solid var(--coral-deep); outline-offset: 2px; }
-.password-hint { margin: -12px 0 24px; color: #62665e; font-size: 12px; line-height: 1.8; }
+input:not([hidden]) { width: 100%; min-height: 46px; margin-bottom: 22px; font-size: 16px; }
+.password-hint { margin: -12px 0 24px; color: var(--muted); font-size: 13px; line-height: 1.8; }
 .primary-button { margin-top: 6px; }
 fieldset:disabled { opacity: .65; }
 @media (max-width: 600px) { .password-form { padding: 0 18px 26px; } .primary-button { width: 100%; justify-content: center; } }

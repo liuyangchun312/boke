@@ -11,7 +11,6 @@ const isAdmin = computed(() => route.name === 'admin')
 <template>
   <div class="app-shell" :class="{ 'is-admin': isAdmin }">
     <a class="skip-link" href="#main-content">跳到正文</a>
-    <div class="grain" aria-hidden="true"></div>
     <SiteHeader />
     <RouterView />
     <SiteFooter v-if="!isAdmin" />

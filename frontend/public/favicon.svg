@@ -1,5 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" fill="#b9362c"/>
-  <rect x="3" y="3" width="26" height="26" fill="none" stroke="#fff" stroke-width="0.6" opacity="0.7"/>
-  <text x="16" y="23" text-anchor="middle" font-size="21" font-family="serif" fill="#fff">刘</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="sky" x2=".25" y2="1">
+      <stop stop-color="#0a7afa"/><stop offset=".68" stop-color="#70dafe"/>
+    </linearGradient>
+    <linearGradient id="valley" x2=".9" y2=".5">
+      <stop stop-color="#0e699c"/><stop offset="1" stop-color="#033f92"/>
+    </linearGradient>
+    <clipPath id="tile">
+      <path d="M32 1C6 1 1 6 1 32s5 31 31 31 31-5 31-31S58 1 32 1Z"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <path fill="url(#sky)" d="M0 0H64V64H0Z"/>
+    <circle cx="43" cy="18" r="7.5" fill="#fff"/>
+    <path d="M0 39 19 18Q21 16 24 19L40 36 51 27Q53 25 56 28L64 36V58H0Z" fill="#d6f9ff"/>
+    <path d="M0 36 15 27Q18 25 22 29L39 43H0Z" fill="#62ccb7"/>
+    <path d="M64 29Q52 30 40 37T0 40V64H64Z" fill="#0a95a9"/>
+    <path d="M0 35Q14 44 32 44T64 38V64H0Z" fill="url(#valley)"/>
+    <path d="M52 36C46 42 12 41 21 48C25 51 57 55 37 65H19C51 55 12 54 12 48 12 40 39 43 52 36Z" fill="white"/>
+  </g>
+  <path d="M32 1C6 1 1 6 1 32s5 31 31 31 31-5 31-31S58 1 32 1Z" fill="none" stroke="#ffffff9c" stroke-width="2"/>
 </svg>

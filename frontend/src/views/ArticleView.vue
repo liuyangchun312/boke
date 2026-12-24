@@ -144,7 +144,7 @@ onBeforeUnmount(() => {
       <figure v-if="post.image" class="article-hero container-wide"><img :src="post.image" :srcset="post.imageSrcset || undefined" sizes="(max-width: 760px) 100vw, 90vw" :alt="post.imageCredit?.caption || post.title" width="1280" height="960" fetchpriority="high" @error="recoverImage" /><figcaption><PhotoCredit v-if="post.imageCredit" :photo="post.imageCredit" /><span v-else>刘杨春 / 泰和乡土手记</span><span>{{ post.category }}</span></figcaption></figure>
       <section class="article-body container-narrow">
         <article class="article-copy markdown-body" v-html="markdownDocument.html"></article>
-        <aside class="article-aside">
+        <aside class="article-aside glass">
           <div v-if="markdownDocument.headings.length" class="aside-block">
             <span class="aside-label">本篇索引</span>
             <ol><li v-for="(heading, index) in markdownDocument.headings" :key="heading.id" :class="'toc-level-' + heading.level"><a :href="'#' + heading.id"><b>{{ String(index + 1).padStart(2, '0') }}</b><span>{{ heading.text }}</span></a></li></ol>

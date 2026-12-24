@@ -1,15 +1,18 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { ArrowDown, ArrowRight, ArrowUpRight, MapPin, Search, X } from 'lucide-vue-next'
-import { RouterLink, useRoute } from 'vue-router'
+import { ArrowDown, ArrowRight, ArrowUpRight, ChevronDown, LayoutGrid, List, ListFilter, Search, X } from 'lucide-vue-next'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
+import JournalCover from '../components/JournalCover.vue'
 import PostCard from '../components/PostCard.vue'
 import PhotoCredit from '../components/PhotoCredit.vue'
 import RequestState from '../components/RequestState.vue'
 import { usePublicPosts } from '../composables/usePublicPosts'
 import { photographs } from '../data/photographs'
 import { filterPosts } from '../utils/blog'
+import '../home.css'
 
 const route = useRoute()
+const router = useRouter()
 const { posts, categories, tags, loading, error, load } = usePublicPosts()
 const filters = computed(() => ({
   category: String(route.query.category || ''),
@@ -20,12 +23,11 @@ const hasFilters = computed(() =>
   Boolean(filters.value.category || filters.value.tag || filters.value.q)
 )
 const filteredPosts = computed(() => filterPosts(posts.value, filters.value))
-const INITIAL_VISIBLE = 7
+const listMode = ref(false)
+const INITIAL_VISIBLE = 6
 const PAGE_SIZE = 6
 const visibleCount = ref(INITIAL_VISIBLE)
 const visiblePosts = computed(() => filteredPosts.value.slice(0, visibleCount.value))
-const leadPost = computed(() => visiblePosts.value[0])
-const secondaryPosts = computed(() => visiblePosts.value.slice(1))
 const remainingPosts = computed(() => Math.max(0, filteredPosts.value.length - visiblePosts.value.length))
 watch(filters, () => { visibleCount.value = INITIAL_VISIBLE })
 const showMore = () => { visibleCount.value += PAGE_SIZE }
@@ -64,66 +66,49 @@ const topics = [
 
 <template>
   <main id="main-content" class="home-page">
-    <section class="field-hero" aria-labelledby="journal-title">
-      <picture class="field-hero-image"
-        ><source media="(max-width: 600px)" srcset="/photos/taihe-river-640.webp" />
-        <img
-          src="/photos/taihe-river-1800.webp"
-          :alt="photographs.river.caption + '，河水沿着绿岸流过村庄'"
-          width="1800"
-          height="1200"
-          fetchpriority="high"
-      /></picture>
-      <div class="field-hero-content container-wide">
-        <div class="hero-overline">
-          <span class="issue-dot"></span><span>刘杨春的地方记录</span
-          ><span class="hero-edition">TAIHE FIELD NOTES</span>
-        </div>
-        <h1 id="journal-title">
-          <span>泰和</span><span>乡土手记<span class="title-stop">。</span></span>
-        </h1>
-        <p class="field-hero-intro">从赣江边出发，<br />把家乡的风物与日常，慢慢写下来。</p>
-        <a class="hero-read-link" href="#story-index"
-          ><span>翻开手记</span><ArrowDown :size="18"
-        /></a>
-      </div>
-      <div class="field-hero-bottom container-wide">
-        <span><MapPin :size="13" />江西 · 吉安 · 泰和</span
-        ><PhotoCredit :photo="photographs.river" compact />
-      </div>
-    </section>
-    <div class="journal-colophon container-wide">
-      <span>一方水土，一本手记。</span><span>乡土 / 人文 / 日常</span><span>BY LIU YANGCHUN</span>
-    </div>
-    <section id="story-index" class="story-index container-wide">
-      <div v-reveal class="section-heading">
-        <div>
-          <p class="eyebrow">01 / THE JOURNAL</p>
-          <h2>{{ sectionTitle }}</h2>
-        </div>
-        <RouterLink class="index-link" :to="{ name: 'archives', query: route.query }"
-          >按年月翻阅<ArrowUpRight :size="18"
-        /></RouterLink>
-      </div>
-      <div class="category-strip" aria-label="文章分类">
-        <div class="category-list">
+    <JournalCover />
+    <section id="story-index" class="story-index container-wide" aria-labelledby="index-title">
+      <h2 id="index-title" class="sr-only">{{ sectionTitle }}</h2>
+      <div class="category-strip">
+        <nav v-glint class="category-list glass" aria-label="文章分类">
           <RouterLink
             class="category-pill"
             :class="{ active: !filters.category }"
+            :aria-current="!filters.category ? 'true' : 'false'"
             :to="{ name: 'home', query: withFilter('category', '') }"
-            >全部手记</RouterLink
-          ><RouterLink
+          >全部手记</RouterLink>
+          <RouterLink
             v-for="category in categories"
             :key="category"
             class="category-pill"
             :class="{ active: filters.category === category }"
+            :aria-current="filters.category === category ? 'true' : 'false'"
             :to="{ name: 'home', query: withFilter('category', category) }"
-            >{{ category }}</RouterLink
+          >{{ category }}</RouterLink>
+        </nav>
+        <label class="category-picker glass">
+          <ListFilter :size="18" />
+          <select
+            :value="filters.category"
+            aria-label="文章分类"
+            @change="router.push({ name: 'home', query: withFilter('category', $event.target.value) })"
           >
+            <option value="">全部手记</option>
+            <option v-for="category in categories" :key="category" :value="category">{{ category }}</option>
+          </select>
+          <ChevronDown :size="16" />
+        </label>
+        <div v-glint class="view-options glass">
+          <span class="category-count" aria-live="polite">{{ loading ? '…' : filteredPosts.length }} 篇手记</span>
+          <div class="view-switch" role="group" aria-label="文章布局">
+            <button type="button" title="网格视图" aria-label="网格视图" :aria-pressed="!listMode" @click="listMode = false">
+              <LayoutGrid :size="18" />
+            </button>
+            <button type="button" title="列表视图" aria-label="列表视图" :aria-pressed="listMode" @click="listMode = true">
+              <List :size="20" />
+            </button>
+          </div>
         </div>
-        <span class="category-count" aria-live="polite"
-          >{{ loading ? '--' : String(filteredPosts.length).padStart(2, '0') }} 篇</span
-        >
       </div>
       <div v-if="hasFilters" class="active-filter">
         <span v-if="filters.q">搜索：{{ filters.q }}</span
@@ -134,21 +119,19 @@ const topics = [
       </div>
       <RequestState v-if="loading" state="loading" light />
       <RequestState v-else-if="error" state="error" :message="error" light @retry="load" />
-      <template v-else-if="filteredPosts.length"
-        ><PostCard :post="leadPost" :index="0" lead />
-        <div class="story-grid">
-          <PostCard
-            v-for="(post, index) in secondaryPosts"
-            :key="post.id"
-            :post="post"
-            :index="index + 1"
-          /></div>
-        <div v-if="remainingPosts" class="story-more">
-          <button type="button" class="story-more-button" @click="showMore">
-            <span>继续阅读更多手记</span>
+      <template v-else-if="filteredPosts.length">
+        <div class="story-grid" :class="{ 'story-list': listMode }">
+          <PostCard v-for="post in visiblePosts" :key="post.id" :post="post" />
+        </div>
+        <div class="story-more">
+          <button v-if="remainingPosts" type="button" class="story-more-button glass" @click="showMore">
+            继续阅读更多手记
             <small>还有 {{ remainingPosts }} 篇</small>
             <ArrowDown :size="16" />
           </button>
+          <RouterLink class="index-link" :to="{ name: 'archives', query: route.query }">
+            按年月翻阅<ArrowUpRight :size="16" />
+          </RouterLink>
         </div>
       </template>
       <div v-else class="empty-state">
@@ -179,7 +162,7 @@ const topics = [
       <div class="container-wide">
         <div v-reveal class="section-heading">
           <div>
-            <p class="eyebrow">02 / A SENSE OF PLACE</p>
+            <p class="eyebrow">A SENSE OF PLACE</p>
             <h2>在泰和，慢一点。</h2>
           </div>
           <p class="section-note">把熟悉的地方，重新看一遍。</p>
@@ -211,7 +194,7 @@ const topics = [
     </section>
     <section v-reveal class="letter-section container-wide">
       <div class="letter-label">
-        <span class="eyebrow">03 / A NOTE FROM HOME</span
+        <span class="eyebrow">A NOTE FROM HOME</span
         ><span class="letter-seal" aria-hidden="true">刘</span>
         <small class="letter-meta">写于江西 · 泰和<br />二〇二六年</small>
       </div>

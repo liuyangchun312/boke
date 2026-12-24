@@ -9,16 +9,18 @@ import { photographs } from '../data/photographs'
   <main id="main-content" class="about-page">
     <section class="about-hero container-wide">
       <div>
-        <p class="eyebrow">ABOUT / 关于</p>
+        <p class="eyebrow">关于作者</p>
         <h1>刘杨春。<br /><em>一个家乡的记录者。</em></h1>
         <p class="about-hero-intro">不是地方百科，也不追赶热门目的地。这里只想从一个长期生活者的视角，把家乡写得准确、具体，也写得有人情。</p>
       </div>
+      <figure v-reveal class="about-landscape glass">
+        <img :src="photographs.river.image" :srcset="photographs.river.srcset" sizes="(max-width: 760px) 90vw, 48vw" :alt="photographs.river.caption" width="1280" height="853" />
+        <figcaption><PhotoCredit :photo="photographs.river" /></figcaption>
+      </figure>
     </section>
 
-    <figure v-reveal class="about-landscape container-wide"><img :src="photographs.river.image" :srcset="photographs.river.srcset" sizes="90vw" :alt="photographs.river.caption" width="1280" height="853" /><figcaption><PhotoCredit :photo="photographs.river" /></figcaption></figure>
-
     <section v-reveal class="about-copy container-narrow">
-      <aside class="about-sidebar">
+      <aside class="about-sidebar glass">
         <div class="about-portrait" aria-hidden="true"><span>刘</span><small>LIU YANGCHUN</small></div>
         <dl>
           <div><dt><MapPin :size="14" />坐标</dt><dd>江西 · 吉安 · 泰和</dd></div>
@@ -48,7 +50,14 @@ import { photographs } from '../data/photographs'
 
         <RouterLink class="text-link" :to="{ name: 'home' }"><ArrowLeft :size="17" />回到文章索引</RouterLink>
         <RouterLink class="about-archive-link" :to="{ name: 'archives' }">按时间翻阅全部手记<ArrowRight :size="17" /></RouterLink>
-        <details id="photographs" class="photo-sources"><summary><span>影像出处</span><small>PHOTOGRAPHY</small><ChevronDown :size="16" /></summary><div v-for="photo in photographs" :key="photo.image" class="photo-source"><span>{{ photo.caption }}</span><PhotoCredit :photo="photo" compact /></div></details>
+        <details id="photographs" class="photo-sources">
+          <summary><span>影像出处</span><small>PHOTOGRAPHY</small><ChevronDown :size="16" /></summary>
+          <p class="photo-source">首页与登录页的梯田风景用作背景，拍摄地点未标注。</p>
+          <div v-for="photo in photographs" :key="photo.image" class="photo-source">
+            <span>{{ photo.caption }}</span>
+            <PhotoCredit :photo="photo" compact />
+          </div>
+        </details>
       </div>
     </section>
   </main>

@@ -25,6 +25,7 @@ import {
   updatePost
 } from '../services/api'
 import { formatDate, sortPosts } from '../utils/blog'
+import '../admin.css'
 
 const authState = ref(getToken() ? 'checking' : 'login')
 const authError = ref('')
@@ -424,7 +425,7 @@ onBeforeUnmount(() => {
 
     <section v-else-if="authState === 'login'" class="admin-login container-wide">
       <div class="login-manifesto"><p class="eyebrow">LIU YANGCHUN / WRITING DESK</p><h1>把家乡<br /><em>认真写下来。</em></h1><p>这是刘杨春的写作后台。整理泰和故事、地方风物与一路所见。</p><span class="login-issue">TAIHE JOURNAL <i></i> PRIVATE AREA</span></div>
-      <form class="login-card" @submit.prevent="login">
+      <form class="login-card glass" @submit.prevent="login">
         <div class="login-card-head"><span class="login-icon"><PenLine :size="18" /></span><div><p class="eyebrow">EDITOR LOGIN</p><h2>进入编辑工作台</h2></div></div>
         <label for="username">账号</label><input id="username" v-model="loginForm.username" type="text" placeholder="输入账号" autocomplete="username" required />
         <label for="password">密码</label><input id="password" v-model="loginForm.password" type="password" placeholder="输入密码" autocomplete="current-password" required />
@@ -434,7 +435,7 @@ onBeforeUnmount(() => {
     </section>
 
     <section v-else class="admin-workspace">
-      <aside class="admin-sidebar">
+      <aside class="admin-sidebar glass">
         <div class="admin-logo"><span class="brand-mark">刘</span><span>写作台</span></div>
         <div class="admin-sidebar-label">WORKSPACE</div>
         <nav class="admin-nav" aria-label="编辑工作台导航">
@@ -451,7 +452,7 @@ onBeforeUnmount(() => {
 
         <section v-if="activeSection === 'posts'" class="admin-list-panel">
           <div class="panel-heading">
-            <div><p class="eyebrow">CONTENT / CONTENTS</p><h2>文章存档 <span>{{ filteredPosts.length }}</span></h2></div>
+            <div><p class="eyebrow">ARTICLES</p><h2>文章存档 <span>{{ filteredPosts.length }}</span></h2></div>
             <div class="panel-actions">
               <label class="admin-search"><Search :size="16" /><input v-model="postSearch" type="search" placeholder="搜索文章" aria-label="搜索文章" /></label>
               <select v-model="statusFilter" aria-label="按发布状态筛选"><option value="ALL">全部状态</option><option value="PUBLISHED">已发布</option><option value="DRAFT">草稿</option></select>
@@ -497,9 +498,3 @@ onBeforeUnmount(() => {
     <transition name="toast"><div v-if="toast" class="toast" role="status">{{ toast }}</div></transition>
   </main>
 </template>
-
-<style scoped>
-@media (max-width: 760px) {
-  .admin-nav { flex-wrap: wrap; overflow-x: visible; }
-}
-</style>
